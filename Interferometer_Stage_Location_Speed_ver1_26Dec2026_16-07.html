@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GTT.PRO Stage Interferometer</title>
+<meta name="claude:search" content="Interactive 3D training simulator of a Michelson laser interferometer that measures the location and speed of a moving stage. The student drags the mirror by hand or runs the stage automatically, sees the two detector signals and the fringe count become millimetres and millimetres per second, and practises faults. Dark navy interface with green accents, in six languages.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Playfair+Display:wght@600&display=swap">
+<style>
+:root{--bg:#0d1729;--panel:#12213a;--panel-2:#0f1c32;--line:#1e3050;--line-2:#253d60;--text:#e2edf8;--text-dim:#a3c1d8;--text-mute:#86a3bd;--accent:#4ecb7d;--spd:#6cc8ff;--warn:#f59e0b;--bad:#f05252;--ref:#b79cff;--meas:#ffb454}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:'Inter Tight','Inter',ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-0.005em;overflow:hidden}
+button,input{font:inherit;color:inherit}[hidden]{display:none!important}
+.app{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:56px minmax(0,1fr)}
+.topbar{grid-column:1/-1;display:flex;align-items:center;gap:18px;padding:0 20px;background:linear-gradient(180deg,#111f38,#0d1729);border-bottom:1px solid var(--line);z-index:5}
+.gtt-logo{display:inline-flex;align-items:center;border:1.5px solid rgba(255,255,255,.85);border-radius:4px;padding:3px 8px;letter-spacing:.06em;font:600 14px 'Playfair Display',Georgia,serif;color:#fff;white-space:nowrap;flex-shrink:0}.gtt-logo .dot-pro{color:var(--accent)}
+.topbar-divider{width:1px;height:28px;background:var(--line-2);flex-shrink:0}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}.brand-dot{width:18px;height:18px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a8e6c2,#4ecb7d 55%,#1a6e3c 100%);box-shadow:0 0 12px rgba(78,203,125,.4),inset 0 0 6px rgba(0,0,0,.4)}
+.brand-text{font-weight:700;letter-spacing:.03em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.brand-sub{color:var(--text-mute);font-size:12px;white-space:nowrap}
+.top-stats{display:flex;gap:18px;margin-left:auto;align-items:center;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 12px;border-radius:999px;font-size:12.5px;border:1px solid;background:rgba(78,203,125,.12);color:var(--accent);border-color:rgba(78,203,125,.3)}
+.pill .ledot{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}.pill.idle{background:rgba(78,107,138,.12);color:var(--text-dim);border-color:rgba(78,107,138,.4)}.pill.warn{background:rgba(245,158,11,.12);color:#ffc35c;border-color:rgba(245,158,11,.5)}
+.lang-pick{position:relative;flex-shrink:0}.lbtn{display:flex;align-items:center;gap:5px;height:30px;padding:0 10px;background:#0f1c32;border:1px solid var(--line-2);border-radius:6px;cursor:pointer;font-size:12px}.lbtn:hover,.lbtn.lopen{border-color:var(--accent)}.larr{font-size:9px;color:var(--text-mute)}
+.ldrop{position:absolute;right:0;top:calc(100% + 6px);background:#0d1c30;border:1px solid var(--line-2);border-radius:8px;z-index:500;min-width:145px;overflow:hidden;visibility:hidden;opacity:0;transform:translateY(-6px);transition:opacity .15s,transform .15s;box-shadow:0 8px 28px rgba(0,0,0,.65)}.ldrop.lopen{visibility:visible;opacity:1;transform:none}.lopt{display:flex;width:100%;border:0;background:transparent;padding:9px 13px;font-size:13px;cursor:pointer;gap:8px;color:var(--text-dim)}.lopt:hover{background:rgba(78,203,125,.1);color:var(--text)}.lopt.lsel{color:var(--accent);font-weight:600}
+.main{display:grid;grid-template-rows:minmax(0,1fr) auto auto;min-width:0;min-height:0}
+.stage{position:relative;overflow:hidden;min-height:0;background:radial-gradient(ellipse at 50% 35%,#34507a 0%,#1a2f50 50%,#0b1526 100%)}
+#three{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none}
+.corner-tic{position:absolute;width:18px;height:18px;border:1px solid rgba(78,203,125,.3);pointer-events:none}.corner-tic.tl{left:8px;top:8px;border-right:0;border-bottom:0}.corner-tic.tr{right:8px;top:8px;border-left:0;border-bottom:0}.corner-tic.bl{left:8px;bottom:8px;border-right:0;border-top:0}.corner-tic.br{right:8px;bottom:8px;border-left:0;border-top:0}
+.wm{position:absolute;right:4%;top:14%;width:260px;opacity:.045;transform:rotate(-15deg);pointer-events:none}
+#labels,#labLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}#labLines path{fill:none;stroke:#8fd9ae;stroke-width:1;opacity:.8}#labLines circle{fill:#4ecb7d}
+.plab{position:absolute;pointer-events:auto;cursor:pointer;font-size:12.5px;line-height:24px;height:26px;padding:0 10px;border-radius:5px;background:rgba(13,23,41,.9);border:1px solid var(--line-2);color:#fff;white-space:nowrap}.plab:hover{border-color:var(--accent)}
+#tag{position:absolute;left:0;top:0;pointer-events:none;padding:5px 11px;border-radius:7px;background:rgba(9,17,31,.94);border:1px solid var(--accent);font-size:14px;font-weight:600;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}#tag b{color:var(--accent);font-weight:700}#tag i{font-style:normal;color:var(--spd);font-weight:700}#tag.bad{border-color:var(--warn)}#tag.bad b{color:#ffc35c}
+.card{position:absolute;right:14px;bottom:14px;width:min(310px,calc(100% - 28px));padding:13px 15px;border-radius:10px;background:rgba(13,23,41,.96);border:1px solid var(--accent);z-index:3}.card h4{margin:0 30px 5px 0;font-size:15.5px}.card p{margin:0;font-size:13.5px;line-height:1.45;color:#cfe0ee}.card button{position:absolute;right:7px;top:7px;width:30px;height:30px;border:0;background:transparent;color:var(--text-dim);cursor:pointer;font-size:18px}
+#loadErr{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:40px;font-size:15px;background:#0d1729;z-index:4}
+.bar{display:flex;align-items:center;gap:14px;padding:8px 16px;background:#0f1c32;border-top:1px solid var(--line);min-height:54px}
+.bar p{margin:0;flex:1;font-size:14px;line-height:1.35;color:#fff;min-width:0}.bar.warn{background:#33240c}.bar.warn p{color:#ffd28a}
+.seg{display:inline-flex;gap:3px;padding:3px;border-radius:8px;background:#0a1424;border:1px solid var(--line-2);flex:none}.seg button{border:0;background:transparent;color:var(--text-dim);font-size:12.5px;padding:7px 11px;border-radius:6px;cursor:pointer;white-space:nowrap}.seg button:hover{color:#fff}.seg button.sel{background:rgba(78,203,125,.2);color:var(--accent)}
+.seg.full{display:flex}.seg.full button{flex:1;padding:8px 4px}
+.res{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) minmax(0,1.12fr);background:#0a1424;border-top:1px solid var(--line)}
+.rc{padding:12px 16px 13px;min-width:0}.rc+.rc{border-left:1px solid var(--line)}
+.rc h2{margin:0;font-size:14px;font-weight:600;color:var(--text-dim);display:flex;justify-content:space-between;gap:10px;align-items:baseline}.rc h2 span+span{font-weight:500;font-size:12.5px;color:var(--text-mute);text-align:right}
+.big{font-size:clamp(26px,2.75vw,42px);line-height:1.15;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;margin:2px 0 6px}.big small{font-size:.48em;font-weight:600;letter-spacing:0;margin-left:5px;color:var(--text-dim)}.big em{font-style:normal;font-size:.62em;font-weight:600;opacity:.8}
+#bigX{color:var(--accent)}#bigV{color:var(--spd)}.rc.bad #bigX,.rc.bad #bigV{color:#ffb23e}
+.track{position:relative;height:22px;margin:0 2px 6px}.track::before{content:"";position:absolute;left:0;right:0;top:9px;height:4px;border-radius:2px;background:#1a2e48}.track u{position:absolute;top:9px;height:4px;border-radius:2px;background:var(--accent)}.track i{position:absolute;top:2px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:#fff}.track b{position:absolute;top:5px;width:1px;height:12px;background:#5a7698}.track.v u{background:var(--spd)}
+.ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-mute);margin:-3px 0 6px;font-variant-numeric:tabular-nums}
+.eq{font-size:13px;color:var(--text-dim);font-variant-numeric:tabular-nums;line-height:1.4}.eq b{color:var(--text);font-weight:600}.chk{font-size:13px;color:var(--text-dim);font-variant-numeric:tabular-nums}.chk.bad{color:#ffc35c;font-weight:600}
+#scope{display:block;width:100%;height:118px;margin-top:6px;border-radius:6px;background:#060d18}
+.side{overflow-y:auto;min-height:0;min-width:0;background:linear-gradient(180deg,#12213a,#0f1c32);border-left:1px solid var(--line);scrollbar-color:#33496a transparent}
+.panel{border-bottom:1px solid var(--line);padding:15px 20px}.panel h3{margin:0 0 11px;font-size:13.5px;color:#cfe0ee;font-weight:600;display:flex;align-items:center;gap:8px}.panel h3 .num{font-size:10.5px;background:#0d1c30;border:1px solid var(--line-2);color:var(--text-dim);padding:1px 6px;border-radius:4px}
+.ctl-row{display:flex;gap:8px;margin-top:9px}
+.btn{flex:1;min-width:0;min-height:40px;padding:4px 8px;line-height:1.15;border:1px solid var(--line-2);background:#0f1c32;border-radius:6px;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center}.btn:hover{background:#162540}.btn.primary{background:linear-gradient(180deg,#2f8f57,#25774a);border-color:#4ecb7d;color:#fff;font-weight:600}.btn.primary:hover{background:#34a063}.btn.on{border-color:#f59e0b;background:rgba(245,158,11,.16);color:#ffd28a}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{font-size:13px;line-height:1.45;color:var(--text-dim);margin:0}.end{margin-top:10px}
+.field{margin-top:13px}.field label,.field .lb{font-size:13px;color:var(--text-dim);display:flex;justify-content:space-between;gap:10px;margin-bottom:7px}.field b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:4px;margin:9px 0;background:#1a2e48;border-radius:2px;outline-offset:6px}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--accent);border:2px solid #0d1729;cursor:pointer}input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--accent);border:2px solid #0d1729;cursor:pointer}
+#wave{display:block;width:100%;height:206px;border-radius:8px;background:#060d18}
+.chain{list-style:none;margin:10px 0 0;padding:0}.chain li{display:flex;justify-content:space-between;gap:14px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.35;color:var(--text-dim)}.chain b{color:#fff;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.guide{list-style:none;margin:0;padding:0}.guide li{display:flex;gap:10px;padding:7px 0;font-size:13.5px;line-height:1.35;color:var(--text-mute)}.guide .gn{flex:none;width:23px;height:23px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;font-size:12px}.guide .gt{flex:1;padding-top:2px}.guide .ex{display:block;color:#cfe0ee;margin-top:3px;font-size:13px;line-height:1.45}.guide .done .gn{background:rgba(78,203,125,.18);color:var(--accent);border-color:transparent}.guide .done .gt>span:first-child{color:var(--text-dim)}.guide .cur .gt>span{color:#fff;font-weight:600}.guide .cur .gn{background:var(--accent);color:#08210f;border-color:var(--accent);font-weight:700}
+.chart{display:block;width:100%;height:112px}.cap{font-size:12.5px;color:var(--text-dim);margin:0 0 3px;display:flex;gap:7px;align-items:center}.cap::before{content:"";width:14px;height:3px;border-radius:2px;background:var(--c)}.chart+.cap{margin-top:9px}
+.quiz+.quiz{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.quiz p{margin:0 0 8px;font-size:13.5px;line-height:1.4}.quiz form{display:flex;gap:8px;align-items:center}.quiz input{width:104px;height:40px;border:1px solid var(--line-2);border-radius:6px;background:#080f1c;padding:0 10px;font-size:16px;font-variant-numeric:tabular-nums}.quiz form span{font-size:13px;color:var(--text-dim)}.quiz .btn{flex:none;padding:4px 14px}.quiz output{display:block;font-size:13px;line-height:1.45;margin-top:8px;color:#ffc35c}.quiz output.ok{color:var(--accent)}
+.dims{width:100%;border-collapse:collapse;font-size:13px}.dims td{padding:6px 0;border-bottom:1px solid var(--line);color:var(--text-dim)}.dims td+td{text-align:right;color:var(--text);white-space:nowrap;padding-left:10px}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13.5px;color:var(--text-dim);padding:6px 0}.toggle{position:relative;flex:none;width:40px;height:22px;padding:0;background:#0f1c32;border-radius:999px;border:1px solid var(--line-2);cursor:pointer}.toggle::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#4a6488;transition:left .18s}.toggle.on{background:rgba(78,203,125,.18);border-color:rgba(78,203,125,.4)}.toggle.on::after{left:20px;background:var(--accent)}
+.foot{padding:10px 20px 16px;color:var(--text-mute);font-size:11px;letter-spacing:.05em;display:flex;justify-content:space-between}
+@media (max-width:1240px){.app{grid-template-columns:minmax(0,1fr) 380px}.brand-sub{display:none}.res{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.rc.sig{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}#scope{height:84px}}
+@media (max-width:960px){html,body{height:auto;overflow:visible}.app{position:static;grid-template-columns:minmax(0,1fr);grid-template-rows:56px auto auto}.main{grid-template-rows:54vh auto auto}.side{overflow:visible;border-left:0;border-top:1px solid var(--line)}.brand-dot,.topbar-divider{display:none}.topbar{gap:10px;padding:0 12px}.bar{flex-wrap:wrap}.bar p{flex:1 1 100%}.big{font-size:clamp(24px,5.4vw,40px)}}
+@media (max-width:560px){.top-stats{display:none}.lang-pick{margin-left:auto}.brand-text{font-size:12.5px;white-space:normal;line-height:1.2}.res{grid-template-columns:minmax(0,1fr)}.rc+.rc{border-left:0;border-top:1px solid var(--line)}.big{font-size:32px}.seg button{padding:7px 8px}.main{grid-template-rows:46vh auto auto}}
+@media (prefers-reduced-motion:reduce){.toggle::after,.ldrop{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar"><div class="gtt-logo">GTT<span class="dot-pro">.PRO</span></div><div class="topbar-divider"></div>
+<div class="brand"><div class="brand-dot"></div><div class="brand-text" id="i18n-title"></div><div class="brand-sub">v1</div></div>
+<div class="top-stats"><div id="stPill" class="pill idle"><span class="ledot"></span><span id="stPillText"></span></div></div>
+<div class="lang-pick" id="langPick"><button type="button" class="lbtn" id="lbtn" aria-label="Language" aria-expanded="false"><span id="lflag"></span><span id="lcode" style="font-weight:600"></span><span class="larr">▾</span></button><div class="ldrop" id="ldrop"><button type="button" class="lopt" data-lang="en">🇬🇧 English</button><button type="button" class="lopt" data-lang="es">🇪🇸 Español</button><button type="button" class="lopt" data-lang="fr">🇫🇷 Français</button><button type="button" class="lopt" data-lang="zh">🇨🇳 中文</button><button type="button" class="lopt" data-lang="ja">🇯🇵 日本語</button><button type="button" class="lopt" data-lang="ko">🇰🇷 한국어</button></div></div>
+</header>
+<main class="main">
+<div class="stage">
+<svg class="wm" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="2"><circle cx="100" cy="100" r="86"/><circle cx="100" cy="100" r="62"/><circle cx="100" cy="100" r="38"/><path d="M100 4v192M4 100h192M10 40V10h30M160 10h30v30M190 160v30h-30M40 190H10v-30"/></svg>
+<canvas id="three"></canvas><svg id="labLines"></svg><div id="labels"></div><div id="tag"><b id="tagX"></b> &nbsp;<i id="tagV"></i></div>
+<div class="corner-tic tl"></div><div class="corner-tic tr"></div><div class="corner-tic bl"></div><div class="corner-tic br"></div>
+<div class="card" id="card" hidden><button type="button" id="cardX" aria-label="Close">×</button><h4 id="cardT"></h4><p id="cardD"></p></div>
+<div id="loadErr">The 3D library could not load. This simulator needs an internet connection the first time it opens.</div>
+</div>
+<div class="bar" id="msgBar"><p id="msg" aria-live="polite"></p><div class="seg"><button type="button" data-view="all" id="i18n-vAll"></button><button type="button" data-view="top" id="i18n-vTop"></button><button type="button" data-view="stage" id="i18n-vStage"></button><button type="button" data-view="opt" id="i18n-vOpt"></button></div></div>
+<section class="res">
+<div class="rc" id="rcX"><h2><span id="i18n-loc"></span><span id="eqN"></span></h2><div class="big" id="bigX"></div>
+<div class="track" id="trX"><b style="left:0"></b><b style="left:50%"></b><b style="left:100%"></b><u></u><i></i></div><div class="ends"><span>−50 mm</span><span>0</span><span>+50 mm</span></div>
+<div class="eq" id="eqX"></div><div class="chk" id="chk"></div></div>
+<div class="rc" id="rcV"><h2><span id="i18n-spd"></span><span id="dirT"></span></h2><div class="big" id="bigV"></div>
+<div class="track v" id="trV"><b style="left:0"></b><b style="left:50%"></b><b style="left:100%"></b><u></u><i></i></div><div class="ends"><span id="vL"></span><span>0</span><span id="vR"></span></div>
+<div class="eq" id="eqV"></div></div>
+<div class="rc sig"><h2><span id="i18n-sig"></span><span id="sigT"></span></h2><canvas id="scope"></canvas></div>
+</section>
+</main>
+<aside class="side">
+<section class="panel"><h3><span class="num">01</span> <span id="i18n-p01"></span></h3>
+<div class="seg full" role="tablist"><button type="button" role="tab" data-mode="manual" id="i18n-manual"></button><button type="button" role="tab" data-mode="auto" id="i18n-auto"></button></div>
+<div id="pMan"><p class="note end" id="i18n-hDrag"></p>
+<div class="field"><label for="sPos"><span id="i18n-stagePos"></span><b id="vPos"></b></label><input id="sPos" type="range" min="-50" max="50" step="0.1" value="0"></div>
+<div class="field"><div class="lb"><span id="i18n-step"></span></div><div class="seg full"><button type="button" data-step="f" id="i18n-oneFr"></button><button type="button" data-step="0.001">1 µm</button><button type="button" data-step="0.1">0.1 mm</button><button type="button" data-step="1">1 mm</button><button type="button" data-step="10">10 mm</button></div></div>
+<div class="ctl-row"><button type="button" class="btn primary" id="bMinus">◀ <span id="i18n-bMinus"></span></button><button type="button" class="btn primary" id="bPlus"><span id="i18n-bPlus"></span> ▶</button></div></div>
+<div id="pAuto" hidden><div class="field"><div class="lb"><span id="i18n-pattern"></span></div><div class="seg full"><button type="button" data-pat="sweep" id="i18n-sweep"></button><button type="button" data-pat="step" id="i18n-steps"></button></div></div>
+<div class="field"><label for="sSpd"><span id="i18n-spdSet"></span><b id="vSpd"></b></label><input id="sSpd" type="range" min="0" max="100" step="0.1" value="50"><div class="seg full"><button type="button" data-spd="0.0001">0.1 µm/s</button><button type="button" data-spd="0.001">1 µm/s</button><button type="button" data-spd="1">1 mm/s</button><button type="button" data-spd="10">10 mm/s</button></div></div>
+<div class="field"><label for="sSpan"><span id="i18n-range"></span><b id="vSpan"></b></label><input id="sSpan" type="range" min="1" max="45" step="1" value="20"></div>
+<div class="ctl-row"><button type="button" class="btn primary" id="bRun"></button><button type="button" class="btn" id="bRev">⇄ <span id="i18n-bRev"></span></button></div></div>
+<div class="ctl-row"><button type="button" class="btn" id="bZero"><span id="i18n-bZero"></span></button><button type="button" class="btn" id="bHome"><span id="i18n-bHome"></span></button></div>
+</section>
+<section class="panel"><h3><span class="num">02</span> <span id="i18n-p02"></span></h3><canvas id="wave"></canvas>
+<ol class="chain"><li><span id="i18n-c1"></span><b id="cD"></b></li><li><span id="i18n-c2"></span><b id="c2D"></b></li><li><span id="i18n-c3"></span><b id="cN"></b></li><li><span id="i18n-c4"></span><b id="cF"></b></li></ol></section>
+<section class="panel"><h3><span class="num">03</span> <span id="i18n-p03"></span></h3><ol class="guide" id="guide"></ol><div class="ctl-row" id="againRow" hidden><button type="button" class="btn" id="bAgain"><span id="i18n-again"></span></button></div></section>
+<section class="panel"><h3><span class="num">04</span> <span id="i18n-p04"></span></h3><p class="cap" style="--c:var(--accent)" id="i18n-chLoc"></p><canvas class="chart" id="chX"></canvas><p class="cap" style="--c:var(--spd)" id="i18n-chSpd"></p><canvas class="chart" id="chV"></canvas></section>
+<section class="panel"><h3><span class="num">05</span> <span id="i18n-p05"></span></h3><p class="note" id="i18n-fHint"></p><div class="ctl-row"><button type="button" class="btn" id="bBlock"></button><button type="button" class="btn" id="bFast"><span id="i18n-fFast"></span> · 40 mm/s</button></div></section>
+<section class="panel"><h3><span class="num">06</span> <span id="i18n-p06"></span></h3>
+<div class="quiz"><p id="q1T"></p><form data-q="0"><input id="q1" inputmode="decimal" autocomplete="off"><span>mm</span><button class="btn" type="submit" data-t="check"></button></form><output id="o1"></output></div>
+<div class="quiz"><p id="q2T"></p><form data-q="1"><input id="q2" inputmode="decimal" autocomplete="off"><span>mm/s</span><button class="btn" type="submit" data-t="check"></button></form><output id="o2"></output></div>
+<div class="ctl-row"><button type="button" class="btn" id="bNew"><span id="i18n-newQ"></span></button></div></section>
+<section class="panel"><h3><span class="num">07</span> <span id="i18n-p07"></span></h3><table class="dims"><tr><td id="i18n-x1"></td><td>632.82 nm</td></tr><tr><td id="i18n-x2"></td><td>316.41 nm</td></tr><tr><td id="i18n-x3"></td><td>3160.5</td></tr><tr><td id="i18n-x4"></td><td>3.16 kHz</td></tr><tr><td id="i18n-x5"></td><td>λ/2 ÷ 1024 = 0.31 nm</td></tr><tr><td id="i18n-x6"></td><td>100 kHz = 31.6 mm/s</td></tr><tr><td id="i18n-x7"></td><td>≈ 0.9 nm <span id="i18n-perMm"></span></td></tr></table><p class="note end" id="i18n-note"></p></section>
+<section class="panel"><h3><span class="num">08</span> <span id="i18n-p08"></span></h3>
+<div class="toggle-row"><span id="i18n-oLab"></span><button type="button" role="switch" aria-labelledby="i18n-oLab" class="toggle" id="tLab"></button></div><div class="toggle-row"><span id="i18n-oPack"></span><button type="button" role="switch" aria-labelledby="i18n-oPack" class="toggle" id="tPack"></button></div><div class="toggle-row"><span id="i18n-oTag"></span><button type="button" role="switch" aria-labelledby="i18n-oTag" class="toggle" id="tTag"></button></div><p class="note end" id="i18n-oDrag"></p></section>
+<div class="foot"><span id="i18n-foot"></span><span>GTT.PRO · v1</span></div>
+</aside>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script>addEventListener('error',e=>{ if(e.target&&e.target.tagName==='SCRIPT') document.getElementById('loadErr').style.display='grid'; },true);</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* ============================================================
+   INTERFEROMETER LOGIC   (mm, seconds, Hz) - no graphics in this part
+   Homodyne Michelson with two detectors in quadrature:
+     A = (1 + cos p) / 2     B = (1 + sin p) / 2     p = 2 PI * mirror travel / (lambda / 2)
+   The readout below only sees A and B, exactly like a real counter card. It never reads the true stage position.
+============================================================ */
+const LAMBDA = 632.82e-6;                // He-Ne in air (vacuum 632.991 nm / n 1.000271), in mm
+const FRINGE = LAMBDA / 2;               // one fringe = half a wavelength of mirror travel
+const FS = 200000, FMAX = FS / 2;        // samples per second, highest fringe rate the counter can follow
+const INTERP = 1024;                     // steps inside one fringe
+const TRAVEL = 50, HOME_V = 12;          // stage travel +-50 mm, homing speed
+const fromLog = k => 10 ** (-4 + 5.7 * k / 100), toLog = v => (Math.log10(v) + 4) / 5.7 * 100;   // speed slider 0.0001 ... 50 mm/s
+const clampN = (x, a, b) => x < a ? a : x > b ? b : x;
+
+function createRig(rand = Math.random){
+  const S = {
+    t:0, s:0, v:0, target:0, vmax:20, acc:200,                         // true stage: position, speed, target
+    mode:'manual', auto:{ on:false, pattern:'sweep', span:20, speed:5, dir:1, wait:0 }, homing:false, homes:0,
+    blocked:false, A:1, B:.5, N:0, f0:0, Nz:0, sz:0, lost:false, over:false, zeros:0,
+    vel:0, hist:[],                                                     // measured speed
+  };
+  function read(){                                                      // light on the two detectors, 0..1, with a little noise
+    const n = () => (rand() - .5) * .008;
+    if (S.blocked){ S.A = .25 + n(); S.B = .25 + n(); return; }         // only the reference beam is left: no interference
+    const p = 2 * Math.PI * ((S.s / FRINGE) % 1);
+    S.A = .5 + .5 * Math.cos(p) + n(); S.B = .5 + .5 * Math.sin(p) + n();
+  }
+  function count(){                                                     // the counter: angle of (A,B), whole turns are added up
+    const a = 2 * S.A - 1, b = 2 * S.B - 1;
+    if (a * a + b * b < .72){ S.lost = true; return; }                  // signal too weak: counting stops
+    const f = Math.round(Math.atan2(b, a) / (2 * Math.PI) * INTERP) / INTERP;
+    let d = f - S.f0; d -= Math.round(d);
+    if (Math.abs(d) > .488) S.over = true;                               // almost half a turn between two samples: direction is a guess
+    S.N += d; S.f0 = f;
+  }
+  function nextAuto(){
+    const a = S.auto, L = a.span;
+    if (a.pattern === 'sweep'){ if (S.target >= L - 1e-9) a.dir = -1; else if (S.target <= -L + 1e-9) a.dir = 1; S.target = a.dir * L; }
+    else { const st = L / 2; let k = Math.round(S.target / st) + a.dir; if (Math.abs(k) > 2){ a.dir *= -1; k = Math.round(S.target / st) + a.dir; } S.target = clampN(k, -2, 2) * st; }
+  }
+  function drive(h){                                                    // servo: limited speed and acceleration, soft landing
+    const d = S.target - S.s, D = Math.abs(d), vm = S.homing ? HOME_V : S.auto.on ? S.auto.speed : S.vmax;
+    if (D < 2e-7 && Math.abs(S.v) < .001){ S.s = S.target; S.v = 0; return; }
+    const w = Math.sign(d) * Math.min(vm, 60 * D, Math.sqrt(S.acc * D)), dv = clampN(w - S.v, -S.acc * 2 * h, S.acc * 2 * h);
+    S.v += dv; S.s = clampN(S.s + S.v * h, -TRAVEL, TRAVEL);
+  }
+  const still = () => S.v === 0 && S.s === S.target;
+  function step(dt){
+    const n = Math.max(1, Math.round(dt * FS)), h = dt / n; S.t += dt;
+    if (S.auto.on && still()){ S.auto.wait -= dt; if (S.auto.wait <= 0){ nextAuto(); S.auto.wait = S.auto.pattern === 'sweep' ? .5 : .9; } }
+    if (still()){ read(); count(); }
+    else for (let i = 0; i < n; i++){ drive(h); read(); count(); }
+    if (S.homing && still() && !S.blocked){ S.homing = false; S.homes++; zeroNow(); }
+    const H = S.hist; H.push([S.t, S.N]); while (H.length > 2 && S.t - H[1][0] > .16) H.shift();
+    const T = S.t - H[0][0]; S.vel = T > .02 ? (S.N - H[0][1]) * FRINGE / T : 0; if (still() || Math.abs(S.vel) < 2e-5) S.vel = 0;
+  }
+  function zeroNow(){ read(); S.lost = S.over = false; count(); S.Nz = S.N; S.sz = S.s; S.lost = S.over = false; S.hist = []; S.zeros++; }
+  const api = {
+    S, step, still,
+    x: () => (S.N - S.Nz) * FRINGE,                                     // measured location
+    n: () => S.N - S.Nz,                                                // fringes since zero
+    truth: () => S.s - S.sz,                                            // what the engraved ruler shows
+    freq: () => Math.abs(S.vel) / FRINGE,
+    zero(){ zeroNow(); },
+    moveTo(p, vmax = 20){ S.auto.on = false; S.homing = false; S.mode = 'manual'; S.vmax = vmax; S.target = clampN(p, -TRAVEL, TRAVEL); },
+    jog(d){ api.moveTo((still() || S.auto.on || S.homing ? S.s : S.target) + d, 20); },
+    stop(){ S.auto.on = false; S.homing = false; const b = S.v * Math.abs(S.v) / S.acc; S.target = clampN(S.s + b, -TRAVEL, TRAVEL); },
+    start(){ S.mode = 'auto'; S.homing = false; S.auto.on = true; S.auto.wait = 0; S.auto.dir = S.s >= S.auto.span - 1e-6 ? -1 : 1; S.target = S.auto.dir * S.auto.span; if (S.auto.pattern === 'step'){ const st = S.auto.span / 2; S.target = clampN(Math.ceil(S.s / st + 1e-6), -2, 2) * st; } },
+    reverse(){ if (!S.auto.on) api.start(); S.auto.dir = S.target > S.s ? -1 : 1; S.target = S.auto.dir * S.auto.span; },
+    home(){ S.auto.on = false; S.blocked = false; S.homing = true; S.target = 0; },
+    block(on){ S.blocked = on; },
+  };
+  read(); S.f0 = Math.round(Math.atan2(2 * S.B - 1, 2 * S.A - 1) / (2 * Math.PI) * INTERP) / INTERP; zeroNow(); S.zeros = 0;
+  return api;
+}
+
+/* ============================================================
+   LANGUAGES   key: [English, Spanish, French, Chinese, Japanese, Korean]
+============================================================ */
+const T6 = {
+title:['LASER INTERFEROMETER · LOCATION & SPEED','INTERFERÓMETRO LÁSER · POSICIÓN Y VELOCIDAD','INTERFÉROMÈTRE LASER · POSITION ET VITESSE','激光干涉仪 · 位置与速度','レーザー干渉計 · 位置と速度','레이저 간섭계 · 위치와 속도'],
+plMove:['Moving','En marcha','En mouvement','移动中','移動中','이동 중'], plStill:['Standing still','Parado','À l’arrêt','静止','停止中','정지'], plLost:['Location lost','Posición perdida','Position perdue','位置丢失','位置喪失','위치 상실'], plHome:['Finding home','Buscando origen','Prise d’origine','回原点中','原点復帰中','원점 복귀 중'],
+loc:['Location','Posición','Position','位置','位置','위치'], spd:['Speed','Velocidad','Vitesse','速度','速度','속도'], sig:['Detector signals','Señales de los detectores','Signaux des détecteurs','探测器信号','検出器の信号','검출기 신호'],
+away:['away from the splitter','se aleja del divisor','s’éloigne de la séparatrice','远离分束器','スプリッタから遠ざかる','분할기에서 멀어짐'], toward:['towards the splitter','se acerca al divisor','se rapproche de la séparatrice','靠近分束器','スプリッタへ近づく','분할기로 다가감'], stand:['standing still','parado','à l’arrêt','静止','停止中','정지'],
+fr:['fringes','franjas','franges','条纹','縞','무늬'], ruler:['Ruler shows','La regla marca','La règle indique','标尺显示','定規の読み','눈금자 값'], wrong:['does not match','no coincide','ne correspond pas','不一致','不一致','불일치'],
+aLeads:['A before B: count up','A antes que B: cuenta sube','A avant B : le compte monte','A先于B：计数增加','AがBより先：加算','A가 B보다 먼저: 증가'], bLeads:['B before A: count down','B antes que A: cuenta baja','B avant A : le compte baisse','B先于A：计数减少','BがAより先：減算','B가 A보다 먼저: 감소'], flat:['No movement, no change','Sin movimiento, sin cambio','Pas de mouvement, pas de variation','不动则信号不变','動きなし＝変化なし','움직임 없음, 변화 없음'], perDiv:['per division','por división','par division','每格','／目盛','/칸'],
+stStill:['The mirror stands still. The brightness does not change, so nothing is counted.','El espejo está parado. El brillo no cambia y no se cuenta nada.','Le miroir est immobile. La luminosité ne change pas, rien n’est compté.','反射镜静止，亮度不变，因此不计数。','ミラーは停止中。明るさが変わらないので計数しません。','거울이 정지해 있습니다. 밝기가 변하지 않아 아무것도 세지 않습니다.'],
+stAway:['The mirror moves away. Every 316.41 nm the light turns bright, dark, bright: one fringe is added.','El espejo se aleja. Cada 316,41 nm la luz pasa por brillo, oscuro, brillo: se suma una franja.','Le miroir s’éloigne. Tous les 316,41 nm : clair, sombre, clair. Une frange est ajoutée.','反射镜远离。每移动316.41 nm，光亮暗亮变化一次，计数加一条条纹。','ミラーが遠ざかります。316.41 nmごとに明→暗→明、縞が1本加算されます。','거울이 멀어집니다. 316.41 nm마다 밝음, 어두움, 밝음으로 바뀌고 무늬 하나를 더합니다.'],
+stToward:['The mirror comes closer. Every 316.41 nm one fringe is taken off the count.','El espejo se acerca. Cada 316,41 nm se resta una franja.','Le miroir se rapproche. Tous les 316,41 nm, une frange est retirée du compte.','反射镜靠近。每移动316.41 nm，计数减一条条纹。','ミラーが近づきます。316.41 nmごとに縞が1本減算されます。','거울이 다가옵니다. 316.41 nm마다 무늬 하나를 뺍니다.'],
+stBlock:['The beam to the mirror is blocked. Only one beam arrives, so there are no fringes to count.','El haz hacia el espejo está bloqueado. Llega un solo haz: no hay franjas.','Le faisceau vers le miroir est coupé. Un seul faisceau arrive : pas de franges.','射向反射镜的光束被挡住，只有一束光到达，没有条纹可计数。','ミラーへの光が遮られ、1本の光だけでは縞ができず計数できません。','거울로 가는 빔이 막혔습니다. 빔이 하나뿐이라 셀 무늬가 없습니다.'],
+stLost:['The beam was interrupted, so fringes were missed. Do not trust the location. Press Find home.','El haz se interrumpió y faltan franjas. No confíe en la posición. Pulse Buscar origen.','Le faisceau a été coupé, des franges manquent. Position non fiable. Appuyez sur Chercher l’origine.','光束曾中断，漏计了条纹，位置不可信。请按“回原点”。','光が途切れ縞を数え漏れました。位置は信用できません。「原点復帰」を押してください。','빔이 끊겨 무늬를 놓쳤습니다. 위치를 믿지 마세요. 원점 찾기를 누르세요.'],
+stOver:['Too fast: more than 100,000 fringes per second. The counter guesses wrong. Slow down, then press Find home.','Demasiado rápido: más de 100 000 franjas por segundo. El contador se equivoca. Reduzca la velocidad y busque el origen.','Trop rapide : plus de 100 000 franges par seconde. Le compteur se trompe. Ralentissez, puis cherchez l’origine.','速度过快：每秒超过100 000条条纹，计数器出错。请减速，然后回原点。','速すぎます：毎秒10万本を超え計数を誤ります。減速して原点復帰してください。','너무 빠름: 초당 100,000개를 넘어 카운터가 틀립니다. 속도를 줄이고 원점을 찾으세요.'],
+stHome:['The stage returns to its home sensor. There the location is set to zero again.','La mesa vuelve a su sensor de origen. Allí la posición se pone a cero.','La platine revient à son capteur d’origine. La position y est remise à zéro.','平台返回原点传感器，位置重新清零。','ステージが原点センサに戻り、位置をゼロに戻します。','스테이지가 원점 센서로 돌아가 위치를 다시 0으로 설정합니다.'],
+p01:['Move the stage','Mover la mesa','Déplacer la platine','移动平台','ステージを動かす','스테이지 이동'], p02:['How light becomes a number','De la luz al número','De la lumière au nombre','光如何变成数字','光が数値になるまで','빛이 숫자가 되는 과정'], p03:['Practice','Práctica','Exercice','练习','練習','실습'], p04:['Location and speed over time','Posición y velocidad en el tiempo','Position et vitesse dans le temps','位置与速度随时间变化','位置と速度の時間変化','시간에 따른 위치와 속도'], p05:['What can go wrong','Qué puede fallar','Ce qui peut mal tourner','可能出现的问题','起こりうる問題','잘못될 수 있는 것'], p06:['Work it out yourself','Calcúlelo usted','À vous de calculer','自己算一算','自分で計算','직접 계산하기'], p07:['Numbers to remember','Números para recordar','Chiffres à retenir','需要记住的数字','覚えておく数値','기억할 숫자'], p08:['View','Vista','Vue','视图','表示','보기'],
+manual:['By hand','A mano','À la main','手动','手動','수동'], auto:['Automatic','Automático','Automatique','自动','自動','자동'],
+hDrag:['Drag the mirror in the 3D view, use the slider, or step with the buttons.','Arrastre el espejo en la vista 3D, use el deslizador o los botones.','Glissez le miroir dans la vue 3D, utilisez le curseur ou les boutons.','在3D视图中拖动反射镜，或使用滑块、按钮。','3D画面でミラーをドラッグするか、スライダやボタンで動かします。','3D 화면에서 거울을 끌거나 슬라이더, 버튼을 사용하세요.'],
+stagePos:['Stage position','Posición de la mesa','Position de la platine','平台位置','ステージ位置','스테이지 위치'], step:['Step size','Tamaño del paso','Taille du pas','步长','ステップ量','스텝 크기'], oneFr:['1 fringe','1 franja','1 frange','1条纹','縞1本','무늬 1개'],
+bMinus:['Closer','Acercar','Rapprocher','靠近','近づける','가까이'], bPlus:['Away','Alejar','Éloigner','远离','遠ざける','멀리'],
+pattern:['Movement','Movimiento','Mouvement','运动方式','動き方','동작'], sweep:['Back and forth','Ida y vuelta','Va-et-vient','往复','往復','왕복'], steps:['Step and stop','Paso y parada','Pas et arrêt','步进停留','ステップ停止','스텝 정지'], spdSet:['Stage speed','Velocidad de la mesa','Vitesse de la platine','平台速度','ステージ速度','스테이지 속도'], range:['Range','Recorrido','Course','行程范围','移動範囲','이동 범위'],
+bStart:['Start','Iniciar','Démarrer','启动','開始','시작'], bStop:['Stop','Parar','Arrêter','停止','停止','정지'], bRev:['Reverse','Invertir','Inverser','反向','反転','반전'], bZero:['Set zero here','Poner cero aquí','Mettre à zéro ici','在此清零','ここをゼロに','여기를 0으로'], bHome:['Find home','Buscar origen','Chercher l’origine','回原点','原点復帰','원점 찾기'],
+wRef:['Reference light','Luz de referencia','Lumière de référence','参考光','参照光','기준광'], wMeas:['Light from the moving mirror','Luz del espejo móvil','Lumière du miroir mobile','来自移动反射镜的光','可動ミラーからの光','이동 거울에서 온 빛'], wSum:['Both together','Las dos juntas','Les deux ensemble','两束叠加','重ね合わせ','두 빛의 합'], wBright:['bright','brillante','clair','亮','明','밝음'], wDark:['dark','oscuro','sombre','暗','暗','어두움'], realT:['shown in real time','en tiempo real','en temps réel','实时显示','実時間で表示','실시간 표시'], slowT:['slowed down {n} times','ralentizado {n} veces','ralenti {n} fois','放慢{n}倍','{n}倍スロー','{n}배 느리게'],
+c1:['The mirror moved','El espejo se movió','Le miroir s’est déplacé de','反射镜移动了','ミラーの移動量','거울 이동량'], c2:['The light path changed twice as much, there and back','El camino de la luz cambió el doble, ida y vuelta','Le trajet de la lumière a changé du double, aller-retour','光程变化为两倍（往返）','光路の変化は往復で2倍','빛의 경로는 왕복이라 두 배로 변함'], c3:['Each 632.82 nm of path gives one fringe. Counted','Cada 632,82 nm de camino dan una franja. Contadas','Chaque 632,82 nm de trajet donne une frange. Comptées','光程每变632.82 nm产生一条条纹，已计数','光路632.82 nmごとに縞1本。計数値','경로 632.82 nm마다 무늬 하나. 계수'], c4:['Fringes passing each second','Franjas por segundo','Franges par seconde','每秒通过的条纹','毎秒通過する縞','초당 지나가는 무늬'],
+g1:['Open By hand, then press Set zero here','Abra A mano y pulse Poner cero aquí','Ouvrez À la main, puis Mettre à zéro ici','切换到“手动”，按“在此清零”','「手動」を開き「ここをゼロに」を押す','수동을 열고 여기를 0으로 누르기'], g2:['Choose the step 1 fringe and press Away once','Elija el paso 1 franja y pulse Alejar una vez','Choisissez le pas 1 frange, appuyez une fois sur Éloigner','选择步长“1条纹”，按一次“远离”','ステップ「縞1本」で「遠ざける」を1回押す','스텝 무늬 1개를 고르고 멀리를 한 번 누르기'], g3:['Choose the step 1 mm and press Away once','Elija el paso 1 mm y pulse Alejar una vez','Choisissez le pas 1 mm, appuyez une fois sur Éloigner','选择步长1 mm，按一次“远离”','ステップ1 mmで「遠ざける」を1回押す','스텝 1 mm를 고르고 멀리를 한 번 누르기'], g4:['Open Automatic, choose 1 mm/s and press Start','Abra Automático, elija 1 mm/s y pulse Iniciar','Ouvrez Automatique, choisissez 1 mm/s, démarrez','切换到“自动”，选择1 mm/s并启动','「自動」で1 mm/sを選び「開始」','자동을 열고 1 mm/s를 고른 뒤 시작'], g5:['Press Reverse and watch signals A and B','Pulse Invertir y observe las señales A y B','Appuyez sur Inverser, observez les signaux A et B','按“反向”，观察信号A和B','「反転」を押し、信号AとBを見る','반전을 누르고 신호 A와 B 관찰'], g6:['While it moves, block the beam, then open it again','En marcha, bloquee el haz y ábralo de nuevo','Pendant le mouvement, coupez le faisceau, puis rouvrez-le','移动时挡住光束，再放开','移動中に光を遮り、もう一度開く','움직이는 동안 빔을 막았다가 다시 열기'], g7:['Press Find home to repair the location','Pulse Buscar origen para corregir la posición','Appuyez sur Chercher l’origine pour corriger','按“回原点”修复位置','「原点復帰」で位置を直す','원점 찾기를 눌러 위치 복구'],
+e1:['The location is now zero. The interferometer measures how far the mirror moves from here, not its distance to the laser.','La posición es cero. Se mide cuánto se mueve el espejo desde aquí, no su distancia al láser.','La position vaut zéro. On mesure le déplacement depuis ce point, pas la distance au laser.','位置已清零。干涉仪测量的是从此处起的移动量，而不是到激光器的距离。','位置がゼロになりました。測るのはここからの移動量で、レーザーまでの距離ではありません。','위치가 0입니다. 여기서부터의 이동량을 재며, 레이저까지의 거리가 아닙니다.'], e2:['Bright, dark, bright: one fringe. The mirror moved only half a wavelength, because the light travels there and back.','Brillo, oscuro, brillo: una franja. El espejo avanzó solo media longitud de onda, porque la luz va y vuelve.','Clair, sombre, clair : une frange. Le miroir n’a bougé que d’une demi-longueur d’onde, car la lumière fait l’aller-retour.','亮、暗、亮：一条条纹。因为光往返一次，反射镜只移动了半个波长。','明→暗→明で縞1本。光は往復するので、ミラーの移動は半波長だけです。','밝음, 어두움, 밝음: 무늬 하나. 빛이 왕복하므로 거울은 반 파장만 움직였습니다.'], e3:['About 3160 fringes make 1 mm. Location = number of fringes × 316.41 nm.','Unas 3160 franjas son 1 mm. Posición = número de franjas × 316,41 nm.','Environ 3160 franges font 1 mm. Position = nombre de franges × 316,41 nm.','约3160条条纹等于1 mm。位置 = 条纹数 × 316.41 nm。','約3160本で1 mm。位置 = 縞の数 × 316.41 nm。','약 3160개가 1 mm입니다. 위치 = 무늬 수 × 316.41 nm.'], e4:['About 3160 fringes pass each second. Speed = fringes per second × 316.41 nm. This rate is the Doppler shift of the light.','Pasan unas 3160 franjas por segundo. Velocidad = franjas por segundo × 316,41 nm. Es el efecto Doppler de la luz.','Environ 3160 franges passent par seconde. Vitesse = franges par seconde × 316,41 nm. C’est le décalage Doppler.','每秒约3160条条纹通过。速度 = 每秒条纹数 × 316.41 nm，这就是光的多普勒频移。','毎秒約3160本が通過。速度 = 毎秒の縞の数 × 316.41 nm。これは光のドップラーシフトです。','초당 약 3160개가 지나갑니다. 속도 = 초당 무늬 수 × 316.41 nm. 이것이 빛의 도플러 편이입니다.'], e5:['Now B comes before A, so the count goes down. One detector alone could not see the direction.','Ahora B va antes que A y la cuenta baja. Un solo detector no vería el sentido.','B passe maintenant avant A : le compte baisse. Un seul détecteur ne verrait pas le sens.','现在B先于A，计数减少。仅用一个探测器无法判断方向。','BがAより先になり計数が減ります。検出器1個では方向が分かりません。','이제 B가 A보다 먼저라 계수가 줄어듭니다. 검출기 하나로는 방향을 알 수 없습니다.'], e6:['The signals look normal again, but the location is wrong: fringes were missed. The speed is still right.','Las señales parecen normales, pero la posición es falsa: faltan franjas. La velocidad sí es correcta.','Les signaux semblent normaux, mais la position est fausse : des franges manquent. La vitesse reste juste.','信号看似恢复正常，但位置错误：漏计了条纹。速度仍然正确。','信号は正常に見えても、数え漏れで位置は誤りです。速度は正しいままです。','신호는 정상처럼 보이지만 무늬를 놓쳐 위치가 틀립니다. 속도는 여전히 맞습니다.'], e7:['The home sensor is a known point, so counting can start again from there.','El sensor de origen es un punto conocido: se vuelve a contar desde ahí.','Le capteur d’origine est un point connu : le comptage repart de là.','原点传感器是已知点，可从那里重新计数。','原点センサは既知の点なので、そこから数え直せます。','원점 센서는 알려진 지점이므로 거기서 다시 셀 수 있습니다.'],
+allDone:['All steps done. You can now read a stage interferometer.','Todos los pasos hechos. Ya sabe leer un interferómetro de mesa.','Toutes les étapes sont faites. Vous savez lire un interféromètre de platine.','全部完成。你已会读取平台干涉仪。','全ステップ完了。ステージ干渉計を読めるようになりました。','모든 단계 완료. 이제 스테이지 간섭계를 읽을 수 있습니다.'], again:['Start over','Empezar de nuevo','Recommencer','重新开始','最初から','처음부터'],
+chLoc:['Location, mm','Posición, mm','Position, mm','位置，mm','位置 mm','위치, mm'], chSpd:['Speed, mm/s','Velocidad, mm/s','Vitesse, mm/s','速度，mm/s','速度 mm/s','속도, mm/s'], secs:['seconds ago','segundos atrás','secondes avant','秒前','秒前','초 전'],
+fHint:['Move the stage, cause a fault and compare the location with the ruler.','Mueva la mesa, provoque un fallo y compare la posición con la regla.','Déplacez la platine, provoquez une panne et comparez la position à la règle.','移动平台，制造故障，并将位置与标尺比较。','ステージを動かして異常を起こし、位置を定規と比べます。','스테이지를 움직이며 고장을 내고 위치를 눈금자와 비교하세요.'], fBlock:['Block the beam','Bloquear el haz','Couper le faisceau','挡住光束','光を遮る','빔 막기'], fOpen:['Open the beam','Abrir el haz','Rouvrir le faisceau','放开光束','光を開く','빔 열기'], fFast:['Run too fast','Ir demasiado rápido','Aller trop vite','速度过快','速すぎる運転','너무 빠르게'],
+q1:['The counter shows {n} fringes. How far did the mirror move?','El contador muestra {n} franjas. ¿Cuánto se movió el espejo?','Le compteur affiche {n} franges. De combien le miroir s’est-il déplacé ?','计数器显示{n}条条纹。反射镜移动了多远？','カウンタは縞{n}本。ミラーの移動量は？','카운터가 무늬 {n}개를 표시합니다. 거울은 얼마나 움직였을까요?'], q2:['{f} fringes pass each second. How fast is the stage?','Pasan {f} franjas por segundo. ¿Qué velocidad lleva la mesa?','{f} franges passent chaque seconde. Quelle est la vitesse de la platine ?','每秒通过{f}条条纹。平台速度是多少？','毎秒{f}本の縞が通過。ステージの速度は？','초당 무늬 {f}개가 지나갑니다. 스테이지 속도는?'], check:['Check','Comprobar','Vérifier','检查','確認','확인'], newQ:['New numbers','Otros números','Autres nombres','换一组数字','別の数値','새 숫자'], aOk:['Correct: {n} × 316.41 nm = {x}','Correcto: {n} × 316,41 nm = {x}','Correct : {n} × 316,41 nm = {x}','正确：{n} × 316.41 nm = {x}','正解：{n} × 316.41 nm = {x}','정답: {n} × 316.41 nm = {x}'], aDbl:['You used the full wavelength. The light goes there and back, so one fringe is half a wavelength.','Usó la longitud de onda completa. La luz va y vuelve: una franja es media longitud de onda.','Vous avez pris la longueur d’onde entière. Aller-retour : une frange vaut une demi-longueur d’onde.','你用了整个波长。光往返一次，一条条纹是半个波长。','全波長で計算しています。光は往復するので縞1本は半波長です。','전체 파장을 사용했습니다. 빛이 왕복하므로 무늬 하나는 반 파장입니다.'], aNo:['Not yet. Multiply by 316.41 nm. One million nm is 1 mm.','Todavía no. Multiplique por 316,41 nm. Un millón de nm es 1 mm.','Pas encore. Multipliez par 316,41 nm. Un million de nm font 1 mm.','还不对。乘以316.41 nm。一百万nm等于1 mm。','まだです。316.41 nmを掛けます。100万nmが1 mmです。','아직 아닙니다. 316.41 nm를 곱하세요. 백만 nm가 1 mm입니다.'], ans:['Your answer','Su respuesta','Votre réponse','你的答案','あなたの答え','답'],
+x1:['Laser wavelength in air','Longitud de onda en aire','Longueur d’onde dans l’air','激光在空气中的波长','空気中のレーザー波長','공기 중 레이저 파장'], x2:['One fringe, half a wavelength','Una franja, media longitud de onda','Une frange, demi-longueur d’onde','一条条纹（半波长）','縞1本（半波長）','무늬 하나 (반 파장)'], x3:['Fringes in 1 mm','Franjas en 1 mm','Franges dans 1 mm','1 mm内的条纹数','1 mm中の縞の数','1 mm의 무늬 수'], x4:['Fringe rate at 1 mm/s','Franjas por segundo a 1 mm/s','Franges par seconde à 1 mm/s','1 mm/s时的条纹频率','1 mm/sでの縞の周波数','1 mm/s에서 무늬 주파수'], x5:['Smallest step the counter reads','Paso mínimo del contador','Plus petit pas lu','计数器最小读数','最小読取単位','카운터 최소 눈금'], x6:['Fastest stage this counter follows','Velocidad máxima de este contador','Vitesse maximale de ce compteur','本计数器可跟踪的最高速度','このカウンタの最高速度','이 카운터의 최고 속도'], x7:['Error if the air is 1 °C warmer','Error si el aire está 1 °C más caliente','Erreur si l’air est 1 °C plus chaud','空气升温1 °C的误差','空気が1 °C高いときの誤差','공기가 1 °C 높을 때 오차'], perMm:['per mm','por mm','par mm','每mm','／mm','/mm'],
+note:['Training model, not a specific product. Its counter is slow on purpose so you can see the limit. Counters on real wafer stages follow much higher speeds.','Modelo didáctico, no un producto concreto. Su contador es lento a propósito para ver el límite. Los de mesas de obleas reales siguen velocidades mucho mayores.','Modèle pédagogique, pas un produit précis. Son compteur est volontairement lent pour montrer la limite. Ceux des platines réelles suivent des vitesses bien plus élevées.','培训模型，并非特定产品。计数器故意较慢，以便看到极限。实际晶圆平台的计数器可跟踪高得多的速度。','特定製品ではない教育用モデルです。限界が見えるようカウンタを遅くしています。実際のウェーハステージ用ははるかに高速です。','특정 제품이 아닌 교육 모델입니다. 한계를 볼 수 있도록 카운터를 일부러 느리게 했습니다. 실제 웨이퍼 스테이지용은 훨씬 빠릅니다.'],
+oLab:['Part names','Nombres de piezas','Noms des pièces','部件名称','部品名','부품 이름'], oPack:['Show how the light travels','Mostrar el recorrido de la luz','Montrer le trajet de la lumière','显示光的行进','光の進み方を表示','빛의 진행 표시'], oTag:['Reading next to the mirror','Lectura junto al espejo','Lecture près du miroir','反射镜旁显示读数','ミラー横に読み値','거울 옆에 측정값'], oDrag:['Drag to turn the view, wheel to zoom, click a part to learn about it.','Arrastre para girar, rueda para acercar, clic en una pieza para conocerla.','Glissez pour tourner, molette pour zoomer, cliquez une pièce pour la découvrir.','拖动旋转视图，滚轮缩放，点击部件查看说明。','ドラッグで回転、ホイールで拡大、部品をクリックで説明。','드래그로 회전, 휠로 확대, 부품을 클릭하면 설명이 나옵니다.'],
+vAll:['Whole setup','Conjunto','Ensemble','整体','全体','전체'], vTop:['From above','Desde arriba','Dessus','俯视','上面','위'], vStage:['Stage','Mesa','Platine','平台','ステージ','스테이지'], vOpt:['Optics','Óptica','Optique','光学','光学系','광학'],
+ptLaser:['He-Ne laser','Láser He-Ne','Laser He-Ne','氦氖激光器','He-Neレーザー','He-Ne 레이저'], ptBS:['Beam splitter','Divisor de haz','Séparatrice','分束器','ビームスプリッタ','빔 분할기'], ptRef:['Reference mirror (fixed)','Espejo de referencia (fijo)','Miroir de référence (fixe)','参考反射镜（固定）','参照ミラー（固定）','기준 거울 (고정)'], ptPlate:['λ/8 plate','Lámina λ/8','Lame λ/8','λ/8波片','λ/8板','λ/8 파장판'], ptMeas:['Moving mirror','Espejo móvil','Miroir mobile','移动反射镜','可動ミラー','이동 거울'], ptObj:['Object: wafer on its chuck','Objeto: oblea en su plato','Objet : plaquette sur son mandrin','被测物：吸盘上的晶圆','測定対象：チャック上のウェーハ','측정 대상: 척 위의 웨이퍼'], ptStage:['Linear stage','Mesa lineal','Platine linéaire','直线平台','リニアステージ','리니어 스테이지'], ptMotor:['Motor and handwheel','Motor y volante','Moteur et volant','电机与手轮','モータとハンドル','모터와 핸들'], ptRuler:['Steel ruler, 1 mm lines','Regla de acero, líneas de 1 mm','Règle acier, traits de 1 mm','钢尺，1 mm刻线','鋼製定規 1 mm目盛','강철 자, 1 mm 눈금'], ptPBS:['Polarising splitter','Divisor polarizador','Séparatrice polarisante','偏振分束器','偏光スプリッタ','편광 분할기'], ptDA:['Detector A','Detector A','Détecteur A','探测器A','検出器A','검출기 A'], ptDB:['Detector B','Detector B','Détecteur B','探测器B','検出器B','검출기 B'], ptBox:['Counter electronics','Electrónica de conteo','Électronique de comptage','计数电子单元','カウンタ電子回路','계수 전자 장치'], ptTable:['Optical table','Mesa óptica','Table optique','光学平台','光学定盤','광학 테이블'],
+dLaser:['Gives red light with one very stable wavelength. That wavelength is the ruler of the whole instrument.','Da luz roja de una longitud de onda muy estable: es la regla del instrumento.','Fournit une lumière rouge de longueur d’onde très stable : c’est la règle de l’instrument.','发出波长极稳定的红光，该波长就是整台仪器的尺子。','波長が非常に安定した赤い光。この波長が装置全体のものさしです。','파장이 매우 안정된 붉은 빛. 이 파장이 장비 전체의 자입니다.'], dBS:['Splits the light in two: half goes to the fixed mirror, half to the moving mirror. When they return, it joins them again.','Divide la luz en dos: mitad al espejo fijo, mitad al móvil. Al volver, las une.','Divise la lumière en deux : moitié vers le miroir fixe, moitié vers le mobile. Au retour, elle les réunit.','将光分成两半：一半射向固定镜，一半射向移动镜，返回后再合并。','光を2つに分け、半分を固定ミラー、半分を可動ミラーへ送り、戻った光を重ねます。','빛을 둘로 나눠 절반은 고정 거울, 절반은 이동 거울로 보내고, 돌아오면 다시 합칩니다.'], dRef:['It never moves. Its light is the constant that the other light is compared with.','No se mueve. Su luz es la constante con la que se compara la otra.','Il ne bouge jamais. Sa lumière sert de référence constante.','固定不动，其光作为比较的基准。','動きません。この光が比較の基準になります。','움직이지 않습니다. 이 빛이 비교 기준이 됩니다.'], dPlate:['Delays one polarisation of the reference light. This makes signal B run a quarter fringe behind A, which reveals the direction.','Retrasa una polarización de la referencia. Así B va un cuarto de franja tras A y se conoce el sentido.','Retarde une polarisation de la référence. B suit A d’un quart de frange, ce qui révèle le sens.','使参考光的一个偏振分量延迟，让信号B比A滞后四分之一条纹，从而判断方向。','参照光の片方の偏光を遅らせ、信号BをAより1/4縞遅らせます。これで方向が分かります。','기준광의 한 편광을 늦춰 신호 B가 A보다 1/4 무늬 뒤지게 합니다. 이로써 방향을 알 수 있습니다.'], dMeas:['It is fixed to the stage. When the stage moves, the light has to travel a longer or shorter way.','Va fijado a la mesa. Al moverse, la luz recorre un camino más largo o más corto.','Il est fixé à la platine. Quand elle bouge, la lumière parcourt un trajet plus long ou plus court.','固定在平台上。平台移动时，光走的路变长或变短。','ステージに固定。ステージが動くと光の道のりが長く、または短くなります。','스테이지에 고정되어 있습니다. 스테이지가 움직이면 빛의 길이 길어지거나 짧아집니다.'], dObj:['This is what we want to locate. It sits on the same stage as the mirror, so both move by the same amount.','Es lo que queremos localizar. Está en la misma mesa que el espejo y se mueve igual.','C’est l’objet à localiser. Il est sur la même platine que le miroir et bouge d’autant.','这是要定位的物体。它与反射镜在同一平台上，移动量相同。','位置を知りたい対象です。ミラーと同じステージ上にあり、同じ量だけ動きます。','위치를 알고 싶은 대상입니다. 거울과 같은 스테이지에 있어 똑같이 움직입니다.'], dStage:['Carries mirror and object along one straight axis, 50 mm to each side of home.','Lleva espejo y objeto por un eje recto, 50 mm a cada lado del origen.','Porte le miroir et l’objet sur un axe droit, 50 mm de chaque côté de l’origine.','承载反射镜与物体沿一条直线轴移动，原点两侧各50 mm。','ミラーと対象を1軸で運びます。原点から両側に50 mm。','거울과 대상을 한 축으로 이동. 원점에서 양쪽 50 mm.'], dMotor:['Turns the screw that moves the stage: one turn is 5 mm. The handwheel does the same by hand.','Gira el husillo: una vuelta son 5 mm. El volante hace lo mismo a mano.','Fait tourner la vis : un tour vaut 5 mm. Le volant fait de même à la main.','带动丝杠移动平台，每转5 mm。手轮可手动转动。','ねじを回してステージを動かします。1回転5 mm。ハンドルで手動操作もできます。','나사를 돌려 스테이지를 움직입니다. 한 바퀴 5 mm. 핸들로 손으로도 돌릴 수 있습니다.'], dRuler:['An ordinary ruler to check the result. The interferometer reads more than 100,000 times finer.','Una regla común para comprobar. El interferómetro es más de 100 000 veces más fino.','Une règle ordinaire pour vérifier. L’interféromètre lit plus de 100 000 fois plus fin.','用于核对的普通标尺。干涉仪的读数精细十万倍以上。','確認用の普通の定規。干渉計は10万倍以上細かく読めます。','확인용 일반 자. 간섭계는 10만 배 이상 세밀하게 읽습니다.'], dPBS:['Separates the two polarisations and sends one to detector A, the other to detector B.','Separa las dos polarizaciones: una al detector A y otra al B.','Sépare les deux polarisations : l’une vers A, l’autre vers B.','将两种偏振光分开，分别送往探测器A和B。','2つの偏光を分け、検出器AとBへ送ります。','두 편광을 나눠 검출기 A와 B로 보냅니다.'], dDA:['Turns brightness into a voltage. It is bright when both light waves arrive in step.','Convierte el brillo en tensión. Brilla cuando las dos ondas llegan en fase.','Transforme la luminosité en tension. Clair quand les deux ondes arrivent en phase.','将亮度转换为电压。两束光波同步到达时最亮。','明るさを電圧に変えます。2つの波がそろうと明るくなります。','밝기를 전압으로 바꿉니다. 두 광파가 맞춰 도착하면 밝습니다.'], dDB:['Sees the same fringes a quarter fringe later. A and B together show the direction.','Ve las mismas franjas un cuarto después. A y B juntos dan el sentido.','Voit les mêmes franges un quart plus tard. A et B donnent ensemble le sens.','看到的条纹比A晚四分之一条。A与B一起指示方向。','同じ縞を1/4遅れで見ます。AとBで方向が分かります。','같은 무늬를 1/4 늦게 봅니다. A와 B를 함께 보면 방향을 압니다.'], dBox:['Counts the fringes from A and B and multiplies by half the wavelength. Its display shows the same location and speed as the panel below.','Cuenta las franjas de A y B y multiplica por media longitud de onda. Muestra los mismos valores que el panel inferior.','Compte les franges de A et B, multiplie par la demi-longueur d’onde. Il affiche les mêmes valeurs que le panneau du bas.','对A、B的条纹计数并乘以半波长，显示与下方面板相同的位置和速度。','AとBの縞を数え半波長を掛けます。下のパネルと同じ位置と速度を表示します。','A와 B의 무늬를 세어 반 파장을 곱합니다. 아래 패널과 같은 위치와 속도를 표시합니다.'], dTable:['Heavy and stiff. It keeps vibration away, because even a move of 0.0003 mm counts as a fringe.','Pesada y rígida. Evita vibraciones: hasta 0,0003 mm cuenta como una franja.','Lourde et rigide. Elle limite les vibrations : 0,0003 mm compte déjà pour une frange.','沉重而刚硬，用于隔离振动，因为0.0003 mm的移动就会产生一条条纹。','重く硬い台で振動を防ぎます。0.0003 mmの動きでも縞1本になります。','무겁고 단단해 진동을 막습니다. 0.0003 mm만 움직여도 무늬 하나가 됩니다.'],
+foot:['TRAINING SIMULATION','SIMULACIÓN DE FORMACIÓN','SIMULATION DE FORMATION','培训仿真','トレーニング用シミュレーション','교육용 시뮬레이션'],
+};
+const LCODES = ['en','es','fr','zh','ja','ko'], FLAGS = { en:'🇬🇧', es:'🇪🇸', fr:'🇫🇷', zh:'🇨🇳', ja:'🇯🇵', ko:'🇰🇷' };
+const TRANS = {}; LCODES.forEach((c,i)=>{ TRANS[c]={}; for (const k in T6) TRANS[c][k]=T6[k][i]; });
+const LNG = Object.assign({ _code:'en' }, TRANS.en);
+
+/* ============================================================
+   SCENE   1 unit = 100 mm, sizes below in mm
+   Table top is y = 0, light travels at y = 75. Laser on -X, beam splitter at the origin,
+   reference mirror on -Z, moving mirror on +X, detectors on +Z
+============================================================ */
+const MM = 0.01, BY = 75, MX0 = 165, CX0 = 218;            // beam height, mirror face and carriage centre when the stage is at home
+const canvas = document.getElementById('three');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+const camera = new THREE.PerspectiveCamera(30, 1.6, 0.05, 80);
+{
+  const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(-2.6, 7.5, 4.2); key.castShadow = true;
+  key.shadow.mapSize.set(2048,2048); const c = key.shadow.camera; c.near=1; c.far=16; c.left=-5; c.right=5.4; c.top=4; c.bottom=-4;
+  key.shadow.bias=-0.0004; key.shadow.normalBias=0.014; key.shadow.radius=4; scene.add(key);
+  const rim = new THREE.DirectionalLight(0x9fd0ff, 0.9); rim.position.set(4,3,-6); scene.add(rim);
+}
+
+/* ---- materials ---- */
+function canvasTex(w, h, draw, srgb = true){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new THREE.CanvasTexture(c); t.anisotropy=8; if (srgb) t.colorSpace=THREE.SRGBColorSpace; return t; }
+const toolMarks = canvasTex(512,512,(g,w,h)=>{ g.fillStyle='#9a9a9a'; g.fillRect(0,0,w,h); for (let i=0;i<5200;i++){ const v=110+Math.random()*90|0; g.fillStyle=`rgba(${v},${v},${v},.35)`; g.fillRect(Math.random()*w,Math.random()*h,40+Math.random()*170,1); } }, false);
+toolMarks.wrapS=toolMarks.wrapT=THREE.RepeatWrapping;
+const std = (color, metalness, roughness, extra) => new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra });
+const phys = o => new THREE.MeshPhysicalMaterial(o);
+const M = {
+  alu: std(0xc6cbd0,1,.58,{roughnessMap:toolMarks}), aluDk: std(0x8f979f,1,.62,{roughnessMap:toolMarks}), steel: std(0xe0e4e8,1,.2), black: std(0x1b1d21,.5,.48), dark: std(0x2d333b,.55,.45),
+  groove: std(0x07080a,.1,.95), brass: std(0xc9a24d,1,.3), blue: std(0x2f6fae,.45,.4), paint: phys({color:0xe4e8eb,metalness:0,roughness:.42,clearcoat:.35,clearcoatRoughness:.4}),
+  laser: phys({color:0x2b3440,metalness:.35,roughness:.38,clearcoat:.5,clearcoatRoughness:.3}), cable: std(0x15171a,0,.65), rubber: std(0x121417,0,.85), red: std(0xd5202a,0,.4), yellow: std(0xf2c21a,0,.5),
+  mirror: std(0xf6f8fa,1,.03), chuck: std(0x2a2e34,.35,.42), pcbEdge: std(0x3c4654,.4,.5),
+  glass: phys({color:0xd4ecf4,roughness:.03,metalness:0,transparent:true,opacity:.26,depthWrite:false,side:THREE.DoubleSide}),
+  coat: phys({color:0xffc2a8,roughness:.04,metalness:.6,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide}),
+};
+const UPV = new THREE.Vector3(0,1,0);
+function put3(m,x,y,z,p){ m.position.set(x*MM,y*MM,z*MM); m.castShadow=m.receiveShadow=true; p.add(m); return m; }
+const box = (w,h,d,mat,x,y,z,p,r=1.5) => put3(new THREE.Mesh(r>0?new RoundedBoxGeometry(w*MM,h*MM,d*MM,2,Math.min(r,w/2.01,h/2.01,d/2.01)*MM):new THREE.BoxGeometry(w*MM,h*MM,d*MM),mat),x,y,z,p);
+const cyl = (r1,r2,h,mat,x,y,z,p,seg=40) => put3(new THREE.Mesh(new THREE.CylinderGeometry(r1*MM,r2*MM,h*MM,seg),mat),x,y,z,p);
+const cylX = (r,h,mat,x,y,z,p,seg=48) => { const m=cyl(r,r,h,mat,x,y,z,p,seg); m.rotation.z=Math.PI/2; return m; };
+const cylZ = (r,h,mat,x,y,z,p,seg=48) => { const m=cyl(r,r,h,mat,x,y,z,p,seg); m.rotation.x=Math.PI/2; return m; };
+function pipe(pts,r,mat,p){ const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q=>new THREE.Vector3(q[0]*MM,q[1]*MM,q[2]*MM)),false,'centripetal'),90,r*MM,10),mat); m.castShadow=true; p.add(m); return m; }
+function screw(x,y,z,p,r=4){ cyl(r,r,3.4,M.steel,x,y+1.7,z,p,20); const s=cyl(r*.55,r*.55,.5,M.groove,x,y+3.4,z,p,6); s.castShadow=false; }
+// ring facing Z: outer radius, inner radius, depth
+function ringZ(ro,ri,d,mat,x,y,z,p){ const s=new THREE.Shape(); s.absarc(0,0,ro*MM,0,Math.PI*2); const h=new THREE.Path(); h.absarc(0,0,ri*MM,0,Math.PI*2,true); s.holes.push(h); const m=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:d*MM,bevelEnabled:true,bevelSize:.006,bevelThickness:.006,bevelSegments:2,curveSegments:40}),mat); return put3(m,x,y,z-d/2,p); }
+const groups=[]; const group=part=>{ const g=new THREE.Group(); g.userData.part=part; scene.add(g); groups.push(g); return g; };
+const F1='"Inter Tight",Inter,sans-serif';
+const sign=(w,h,W,H,draw)=>new THREE.Mesh(new THREE.PlaneGeometry(w*MM,h*MM), new THREE.MeshStandardMaterial({map:canvasTex(W,H,draw),transparent:true,roughness:.5}));
+const logo=(g,x,y,s,c='#fff')=>{ g.font=`600 ${s}px "Playfair Display",Georgia,serif`; g.textBaseline='middle'; g.textAlign='left'; g.fillStyle=c; g.fillText('GTT',x,y); const w=g.measureText('GTT').width; g.fillStyle='#4ecb7d'; g.fillText('.PRO',x+w,y); };
+// post in a post holder with a clamping fork
+function post(x,z,top,p){ cyl(6.35,6.35,top-6,M.steel,x,(top+6)/2,z,p,28); cyl(11.5,12.5,30,M.black,x,21,z,p,32); cyl(16,16,6,M.black,x,3,z,p,32); box(46,6,24,M.black,x+16,3.2,z,p,2); screw(x+30,6,z,p,4.2); const k=cylZ(4,10,M.steel,x,27,z+15,p,16); k.castShadow=false; }
+
+/* ---- bench and optical table with M6 holes every 25 mm ---- */
+{
+  const t=canvasTex(512,512,(g,w)=>{ const r=g.createRadialGradient(w/2,w/2,20,w/2,w/2,w/2); r.addColorStop(0,'rgba(40,62,92,1)'); r.addColorStop(.55,'rgba(28,46,72,.85)'); r.addColorStop(1,'rgba(20,34,56,0)'); g.fillStyle=r; g.fillRect(0,0,w,w); });
+  const f=new THREE.Mesh(new THREE.CircleGeometry(11,80), std(0xffffff,.1,.75,{map:t,transparent:true})); f.rotation.x=-Math.PI/2; f.position.y=-.62; f.receiveShadow=true; scene.add(f);
+}
+const gTable=group('ptTable');
+box(850,44,450,M.dark,25,-22.6,0,gTable,4); for (const x of [-350,400]) for (const z of [-185,185]) cyl(22,26,18,M.rubber,x,-53,z,gTable,28);
+{
+  const t=canvasTex(256,256,(g,w)=>{ g.fillStyle='#59626c'; g.fillRect(0,0,w,w); for (let i=0;i<700;i++){ const v=80+Math.random()*40|0; g.fillStyle=`rgba(${v},${v+7},${v+15},.28)`; g.fillRect(Math.random()*w-40,Math.random()*w,30+Math.random()*120,1); }
+    const c=w/2; g.fillStyle='#99a4af'; g.beginPath(); g.arc(c,c,36,0,7); g.fill(); g.fillStyle='#07090c'; g.beginPath(); g.arc(c,c,30,0,7); g.fill(); g.strokeStyle='#2c343d'; g.lineWidth=3; for (const r of [22,14]){ g.beginPath(); g.arc(c,c,r,0,7); g.stroke(); } });
+  t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(33,17); t.anisotropy=16;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(8.25,4.25), std(0xffffff,.55,.5,{map:t})); m.rotation.x=-Math.PI/2; m.position.set(.25,.002,0); m.receiveShadow=true; gTable.add(m);
+  const s=sign(120,26,960,208,(g)=>{ g.clearRect(0,0,960,208); logo(g,20,110,150); }); s.position.set(-3.1,-.22,2.253); gTable.add(s);
+}
+
+/* ---- 1. laser head in two ring clamps ---- */
+const gLaser=group('ptLaser');
+cylX(22,236,M.laser,-222,BY,0,gLaser,64); cylX(23,6,M.alu,-105,BY,0,gLaser,64); cylX(23,8,M.alu,-341,BY,0,gLaser,64); cylX(9,10,M.black,-99,BY,0,gLaser,32); cylX(3,.6,M.groove,-93.8,BY,0,gLaser,20); cylX(6,14,M.black,-352,BY,0,gLaser,20);
+for (const x of [-300,-150]){ const r=ringZ(30,22.4,16,M.black,0,0,0,gLaser); r.rotation.y=Math.PI/2; r.position.set((x-8)*MM,BY*MM,0); box(16,34,40,M.black,x,30,0,gLaser,2); box(22,13,76,M.black,x,6.5,0,gLaser,2); for (const s of [-1,1]) screw(x,13,s*30,gLaser,4); cyl(3.5,3.5,14,M.brass,x,BY+35,0,gLaser,16); }
+pipe([[-358,BY,0],[-378,BY-6,-4],[-386,30,-30],[-380,5,-90],[-340,5,-170],[-240,5,-205],[60,5,-205],[200,8,-185],[232,92,-168]],3.2,M.cable,gLaser);
+{ const s=sign(96,24,960,240,(g,w,h)=>{ g.fillStyle='#eef2f5'; g.fillRect(0,0,w,h); g.fillStyle='#12213a'; g.font=`700 84px ${F1}`; g.textBaseline='middle'; g.fillText('He-Ne LASER',34,84); g.font=`500 58px ${F1}`; g.fillText('632.8 nm · 1 mW · CLASS 2',34,176); g.fillStyle='#f2c21a'; g.beginPath(); g.moveTo(860,30); g.lineTo(940,170); g.lineTo(780,170); g.fill(); g.fillStyle='#111'; g.font=`800 90px ${F1}`; g.textAlign='center'; g.fillText('✺',860,126); }); s.position.set(-2.25,BY*MM+.1,.2); s.rotation.x=-.46; gLaser.add(s); }
+
+/* ---- 2. cube optics on platforms ---- */
+function cube(x,z,part){
+  const g=group(part), c=25.4; post(x,z,58,g); box(36,5,36,M.black,x,BY-c/2-2.6,z,g,2); box(4,18,30,M.black,x+(x?0:0),BY-c/2-10,z-17,g,1);
+  const b=new THREE.Mesh(new THREE.BoxGeometry(c*MM,c*MM,c*MM),M.glass); b.position.set(x*MM,BY*MM,z*MM); b.renderOrder=3; b.userData.keep=true; g.add(b);
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(b.geometry),new THREE.LineBasicMaterial({color:0xe8f7ff,transparent:true,opacity:.75})); e.position.copy(b.position); g.add(e);
+  const d=new THREE.Mesh(new THREE.PlaneGeometry(c*1.414*MM,c*MM),M.coat); d.position.copy(b.position); d.rotation.y=Math.PI/4; d.renderOrder=2; d.userData.keep=true; g.add(d); return g;
+}
+const gBS=cube(0,0,'ptBS'), gPBS=cube(0,80,'ptPBS');
+
+/* ---- 3. reference arm: lambda/8 plate and fixed mirror in a kinematic mount ---- */
+const gPlate=group('ptPlate'); post(0,-52,54,gPlate); ringZ(20,11,9,M.black,0,BY,-52,gPlate); ringZ(17,10,3,M.alu,0,BY,-45.6,gPlate);
+{ const d=cylZ(11,2,M.glass,0,BY,-52,gPlate); d.castShadow=false; d.userData.keep=true; for (let i=0;i<24;i++){ const a=i*Math.PI/12; const q=box(.7,i%6?2:3.6,.4,M.groove,Math.cos(a)*14.4,BY+Math.sin(a)*14.4,-43.9,gPlate,0); q.rotation.z=a-Math.PI/2; q.castShadow=false; } }
+const gRef=group('ptRef'); post(0,-126,52,gRef); box(44,44,9,M.black,0,BY,-120.5,gRef,3); box(44,44,9,M.black,0,BY,-134,gRef,3); ringZ(15.5,12.8,6,M.alu,0,BY,-113,gRef); cylZ(12.7,6,M.mirror,0,BY,-113.1,gRef,64);
+for (const [x,y] of [[-15,15],[15,-15],[-15,-15]]){ cylZ(3,18,M.brass,x,BY+y,-143,gRef,18); cylZ(6,9,M.steel,x,BY+y,-154,gRef,28); }
+
+/* ---- 4. detectors ---- */
+function detector(part,x,z,ry,letter,color){
+  const g=group(part), q=new THREE.Group(); q.position.set(x*MM,0,z*MM); q.rotation.y=ry; g.add(q);           // local +z points to the light
+  post(0,-14,56,q); box(38,38,26,M.black,0,BY,-14,q,3); ringZ(13,7,5,M.alu,0,BY,1,q); cylZ(7,1,M.groove,0,BY,-.6,q,28); cylZ(5,12,M.steel,0,BY-6,-33,q,20); cylZ(6.5,4,M.brass,0,BY-6,-28,q,20);
+  const eye=new THREE.Mesh(new THREE.CircleGeometry(.062,32),new THREE.MeshBasicMaterial({color:0xff3b1f,toneMapped:false})); eye.position.set(0,BY*MM,.004); q.add(eye);
+  const halo=new THREE.Mesh(new THREE.CircleGeometry(.3,40),new THREE.MeshBasicMaterial({map:glowTex,color:0xff5a36,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false})); halo.position.set(0,BY*MM,.05); q.add(halo);
+  const top=sign(26,18,260,180,(c)=>{ c.clearRect(0,0,260,180); c.fillStyle=color; c.font=`800 170px ${F1}`; c.textAlign='center'; c.textBaseline='middle'; c.fillText(letter,130,98); }); top.rotation.x=-Math.PI/2; top.rotation.z=-ry; top.position.set(0,(BY+19.2)*MM,-.14); q.add(top);
+  return { g, eye, halo };
+}
+const glowTex=canvasTex(128,128,(g,w)=>{ const r=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(.3,'rgba(255,255,255,.45)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=r; g.fillRect(0,0,w,w); });
+const DA=detector('ptDA',0,140,Math.PI,'A','#ffffff'), DB=detector('ptDB',-66,80,Math.PI/2,'B','#ff9db0');
+pipe([[0,BY-6,180],[0,BY-14,192],[-14,24,204],[-60,5,200],[-122,5,150],[-124,5,40],[-122,5,-70],[-80,5,-165],[60,5,-190],[190,8,-172],[232,102,-160]],2.6,M.cable,DA.g);
+pipe([[-106,BY-6,80],[-118,BY-14,78],[-133,24,66],[-134,5,30],[-132,5,-70],[-90,5,-175],[60,5,-198],[196,8,-180],[232,108,-152]],2.6,M.cable,DB.g);
+
+/* ---- 5. stage: base, rails, ball screw, motor, handwheel, ruler ---- */
+const gStage=group('ptStage'), gMotor=group('ptMotor'), gRuler=group('ptRuler'), gScrew=group('ptStage'), gCar=group('ptStage'), gMir=group('ptMeas'), gObj=group('ptObj');
+box(272,16,164,M.alu,217,8,0,gStage,2); for (const s of [-1,1]){ box(236,14,14,M.steel,217,23,s*36,gStage,1); for (let i=0;i<9;i++){ const h=cyl(3,3,.4,M.groove,217-104+i*26,30.1,s*36,gStage,16); h.castShadow=false; } }
+for (const x of [93,341]) box(12,30,46,M.aluDk,x,31,0,gStage,2); for (const x of [90,344]) for (const z of [-70,70]) screw(x,16,z,gStage,4);
+for (const [x,n] of [[106,0],[330,0],[218,1]]) box(12,12,9,n?M.blue:M.black,x,22,-61,gStage,1.5);                         // limit switches, home sensor
+{ const n=canvasTex(64,256,(g,w,h)=>{ g.fillStyle='#e0e4e8'; g.fillRect(0,0,w,h); for (let i=0;i<8;i++){ const y=i*32; const r=g.createLinearGradient(0,y,0,y+32); r.addColorStop(0,'#f4f6f8'); r.addColorStop(.5,'#5a646e'); r.addColorStop(1,'#f4f6f8'); g.fillStyle=r; g.fillRect(0,y,w,32); } }); n.wrapS=n.wrapT=THREE.RepeatWrapping; n.repeat.set(1,6);
+  const m=cylX(5,236,std(0xffffff,1,.28,{map:n}),0,0,0,gScrew,28); m.userData.keep=true; gScrew.position.set(2.17,.31,0); }
+box(50,44,44,M.black,374,31,0,gMotor,3); box(4,46,46,M.alu,348,31,0,gMotor,1.5); cylX(8,10,M.brass,350,31,0,gMotor,24); box(18,10,20,M.dark,376,57,0,gMotor,2); pipe([[380,58,-8],[392,60,-30],[398,30,-60],[380,5,-110],[350,5,-150]],3,M.cable,gMotor);
+const gWheel=new THREE.Group(); gWheel.position.set(4.07,.31,0); gMotor.add(gWheel); gWheel.userData.keep=true;
+{ const k=(m)=>{ m.userData.keep=true; return m; }; k(cylX(24,6,M.alu,0,0,0,gWheel,64)); k(cylX(7,12,M.black,2,0,0,gWheel,28)); k(cylX(3.4,18,M.black,11,16,0,gWheel,20)); const t=k(cylX(24.4,3,M.black,0,0,0,gWheel,64)); t.castShadow=false; }
+{ const t=canvasTex(2420,440,(g,w,h)=>{ g.fillStyle='#eef1f4'; g.fillRect(0,0,w,h); g.strokeStyle='#10161c'; g.fillStyle='#10161c'; g.textAlign='center'; g.textBaseline='alphabetic'; g.font=`700 150px ${F1}`; const k=w/121; for (let i=-52;i<=52;i++){ const x=w/2+i*k, L=i%10?(i%5?95:140):205; g.lineWidth=i%10?5:9; g.beginPath(); g.moveTo(x,0); g.lineTo(x,L); g.stroke(); if (i%20===0) g.fillText((i<0?'−':'')+Math.abs(i),x,365); } });
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(1.21,.22),std(0xffffff,.2,.45,{map:t})); m.rotation.x=-Math.PI/2; m.position.set(CX0*MM,.1655,.69); m.receiveShadow=true; gRuler.add(m); }
+// carriage
+for (const x of [-32,32]) for (const s of [-1,1]) box(34,14,26,M.dark,x,28,s*36,gCar,2);
+box(24,12,26,M.brass,0,30,0,gCar,2); box(110,13,112,M.alu,0,42,0,gCar,2.5); for (const x of [-46,46]) for (const s of [-1,1]) screw(x,48.5,s*48,gCar,3.6);
+box(1.4,24,3,M.red,0,29,57.5,gCar,.4); box(12,8,2,M.black,0,42,57,gCar,1);
+// mirror: 60 mm bar mirror in a holder on the front edge of the carriage
+box(16,6,72,M.black,-43,51.4,0,gMir,1.5); box(8,44,72,M.black,-37,75,0,gMir,2); box(12,38,60,M.pcbEdge,-47,76,0,gMir,1); { const f=box(.5,37,59,M.mirror,-52.9,76,0,gMir,0); f.castShadow=false; }
+for (const z of [-26,26]) for (const y of [62,88]) cylX(2.2,2,M.brass,-32.4,y,z,gMir,16);
+// object: 100 mm wafer on a chuck
+cyl(24,30,6,M.dark,18,51.5,0,gObj,48); cyl(46,46,8,M.chuck,18,58.5,0,gObj,96); cyl(50,50,.55,std(0x9aa1a9,1,.25),18,62.8,0,gObj,128);
+{ const w=canvasTex(1024,1024,(g,n)=>{ const c=n/2; g.fillStyle='#707c8c'; g.fillRect(0,0,n,n); g.save(); g.beginPath(); g.arc(c,c,c*.95,0,7); g.clip(); const s=n/12; for (let i=0;i<13;i++) for (let j=0;j<13;j++){ const x=i*s-s/2,y=j*s-s/2; g.fillStyle='#4a4670'; g.fillRect(x+2,y+2,s-4,s-4); g.fillStyle='#6b6f9a'; g.fillRect(x+s*.1,y+s*.12,s*.4,s*.34); g.fillStyle='#7d6450'; g.fillRect(x+s*.56,y+s*.12,s*.16,s*.74); g.fillStyle='#4c7480'; g.fillRect(x+s*.1,y+s*.54,s*.4,s*.32); g.fillRect(x+s*.77,y+s*.12,s*.13,s*.74); } g.restore(); });
+  const m=new THREE.Mesh(new THREE.CircleGeometry(.5,128),phys({map:w,metalness:.9,roughness:.2,iridescence:.7,iridescenceIOR:1.6,iridescenceThicknessRange:[280,280]})); m.rotation.x=-Math.PI/2; m.position.set(.18,.632,0); m.receiveShadow=true; gObj.add(m); }
+for (const g of [gCar,gMir,gObj]) g.userData.drag=true;
+
+/* ---- 6. counter electronics with a live display ---- */
+const gBox=group('ptBox'); const BX=322, BZ=-162; gBox.position.y=.62;                    // stands on a riser so the stage never hides the display
+box(212,6,92,M.dark,BX,-3,BZ,gBox,2); for (const s of [-1,1]) box(8,56,88,M.dark,BX+s*98,-34,BZ,gBox,2);
+box(196,92,84,M.paint,BX,50,BZ,gBox,5); box(188,84,3,M.dark,BX,50,BZ+42.4,gBox,2); for (const s of [-1,1]) for (const z of [-28,28]) cyl(7,8,6,M.rubber,BX+s*82,3,BZ+z,gBox,20);
+const lcd=document.createElement('canvas'); lcd.width=1120; lcd.height=440; const lcdT=new THREE.CanvasTexture(lcd); lcdT.colorSpace=THREE.SRGBColorSpace; lcdT.anisotropy=8;
+{ const m=new THREE.Mesh(new THREE.PlaneGeometry(1.72,.676),new THREE.MeshBasicMaterial({map:lcdT,toneMapped:false})); m.position.set(BX*MM,.55,(BZ+44.2)*MM); gBox.add(m); }
+const lamps=['A','B','OK'].map((n,i)=>{ const m=new THREE.Mesh(new THREE.SphereGeometry(.026,16,10),new THREE.MeshBasicMaterial({color:0x4ecb7d,toneMapped:false})); m.position.set((BX-78+i*18)*MM,.135,(BZ+44.4)*MM); gBox.add(m); return m; });
+{ const s=sign(56,12,560,120,(g)=>{ g.clearRect(0,0,560,120); logo(g,10,64,84); }); s.position.set((BX+58)*MM,.135,(BZ+44.3)*MM); gBox.add(s); }
+
+/* ---- light: red beams, and small markers that show which way the light travels ---- */
+const gBeam=new THREE.Group(); scene.add(gBeam);
+const bm=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+const beamGeo=new THREE.CylinderGeometry(1,1,1,16,1,true);
+function mkBeam(a){                                                      // axis: 'x' or 'z'
+  const g=new THREE.Group(), core=new THREE.Mesh(beamGeo,bm(0xff4a2a,.95)), glow=new THREE.Mesh(beamGeo,bm(0xff2408,.2)); for (const m of [core,glow]){ m.rotation[a==='x'?'z':'x']=Math.PI/2; m.renderOrder=5; g.add(m); } gBeam.add(g);
+  return (u0,u1,k,x=0,z=0)=>{ g.visible=k>.004; const L=Math.abs(u1-u0)*MM, c=(u0+u1)/2; g.position.set((a==='x'?c:x)*MM,BY*MM,(a==='z'?c:z)*MM); core.scale.set(.011,L,.011); glow.scale.set(.034,L,.034); core.material.opacity=.95*k; glow.material.opacity=.22*k; };
+}
+const bSrc=mkBeam('x'), bMeas=mkBeam('x'), bRef=mkBeam('z'), bOut=mkBeam('z'), bA=mkBeam('z'), bB=mkBeam('x');
+const spots=[0,1].map(()=>{ const m=new THREE.Mesh(new THREE.CircleGeometry(.12,32),new THREE.MeshBasicMaterial({map:glowTex,color:0xff5a36,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false})); scene.add(m); return m; });
+spots[0].position.set(0,BY*MM,-1.098); spots[1].rotation.y=-Math.PI/2;
+const shutter=new THREE.Group(); { const c=box(3,44,40,M.yellow,0,BY,0,shutter,1.5); c.castShadow=true; box(3.4,8,40,M.groove,0,BY+8,0,shutter,0); box(3.4,8,40,M.groove,0,BY-10,0,shutter,0); box(20,5,30,M.black,0,2.5,0,shutter,1); box(4,54,8,M.black,0,28,0,shutter,1); shutter.position.x=.62; shutter.visible=false; scene.add(shutter); }
+const NPK=48, pk=[0xff8a6a,0xb79cff,0xffb454].map(c=>{ const m=new THREE.InstancedMesh(new THREE.SphereGeometry(.023,14,10),new THREE.MeshBasicMaterial({color:c,toneMapped:false}),NPK); m.frustumCulled=false; m.renderOrder=6; scene.add(m); return m; });
+const mtx=new THREE.Matrix4(); let pkT=0;
+function drawPackets(dt,on,blocked,mx){
+  for (const m of pk) m.visible=on; if (!on) return; pkT+=dt*95; const GAP=44, n=[0,0,0];
+  const add=(k,x,y,z)=>{ if (n[k]<NPK){ mtx.makeTranslation(x*MM,(BY+y)*MM,z*MM); pk[k].setMatrixAt(n[k]++,mtx); } };
+  const LR=109, tail=(k,q,y)=>{ if (q<80) add(k,0,y,q); else { const e=q-80; if (e<56) add(k,0,y,80+e); if (e<62) add(k,-e,y,80); } };
+  for (let d=pkT%GAP;d<900;d+=GAP){
+    if (d<94){ add(0,-94+d,0,0); continue; }
+    const p=d-94; if (p<LR) add(1,0,3.4,-p); else if (p<2*LR) add(1,0,-3.4,-(2*LR-p)); else tail(1,p-2*LR,3.4);
+    const q=blocked?60:mx; if (p<q) add(2,p,3.4,0); else if (!blocked){ if (p<2*mx) add(2,2*mx-p,-3.4,0); else tail(2,p-2*mx,-3.4); }
+  }
+  pk.forEach((m,i)=>{ m.count=n[i]; m.instanceMatrix.needsUpdate=true; });
+}
+
+/* ---- travelled distance, drawn on the ruler ---- */
+const dist=new THREE.Mesh(new THREE.BoxGeometry(1,.02,.026),new THREE.MeshBasicMaterial({color:0x4ecb7d,toneMapped:false})); dist.position.set(0,.174,.811); scene.add(dist);
+
+/* ---- merge the fixed parts of each group by material ---- */
+for (const g of groups){
+  g.updateMatrixWorld(true); const inv=g.matrixWorld.clone().invert(), by=new Map(), old=[];
+  g.traverse(o=>{ if (o.isMesh&&!o.material.isMeshBasicMaterial&&!o.material.map&&!o.userData.keep){ const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); for (const n of Object.keys(q.attributes)) if (!['position','normal','uv'].includes(n)) q.deleteAttribute(n); q.applyMatrix4(inv.clone().multiply(o.matrixWorld)); if (!by.has(o.material)) by.set(o.material,[]); by.get(o.material).push(q); old.push(o); } });
+  for (const o of old) o.removeFromParent();
+  for (const [m,list] of by){ const k=new THREE.Mesh(mergeGeometries(list),m); k.castShadow=!m.transparent; k.receiveShadow=true; g.add(k); }
+}
+
+/* ---- place every moving part ---- */
+let poseKey='';
+function poseScene(S, disp, dt, now){                                     // disp: light level of A and B as shown (slowed down when needed)
+  const x=S.s, mx=MX0+x; for (const g of [gCar,gMir,gObj]) g.position.x=(CX0+x)*MM;
+  gScrew.rotation.x=gWheel.rotation.x=x/5*Math.PI*2;
+  shutter.visible=S.blocked; const m=S.blocked?0:1;
+  bSrc(-94,0,1); bRef(-110,0,.75,0,0); bMeas(0,S.blocked?60:mx,.75,0,0); bOut(0,80,.35+.45*(disp.a+disp.b)/2*2*.6,0,0); bA(80,139,.06+.94*disp.a,0,0); bB(-65,0,.06+.94*disp.b,0,80);
+  spots[1].position.set((S.blocked?60:mx-.4)*MM,BY*MM,0); spots[1].rotation.y=-Math.PI/2;
+  for (const [D,v] of [[DA,disp.a],[DB,disp.b]]){ D.eye.material.color.setRGB(.12+.88*v,.03+.24*v,.02+.13*v); D.halo.material.opacity=.95*v; }
+  lamps[0].material.color.setRGB(.15+.85*disp.a,.15+.85*disp.a,.15+.85*disp.a); lamps[1].material.color.setRGB(.2+.8*disp.b,.1+.5*disp.b,.12+.55*disp.b);
+  const z0=S.sz, w=Math.abs(x-z0); dist.visible=w>.02; dist.scale.x=Math.max(.0001,w*MM); dist.position.x=(CX0+(x+z0)/2)*MM; dist.material.color.setHex(S.lost||S.over?0xf59e0b:0x4ecb7d);
+  drawPackets(dt,view.packets,S.blocked,mx);
+  const key=x.toFixed(3)+S.blocked; if (key!==poseKey){ poseKey=key; renderer.shadowMap.needsUpdate=true; }
+}
+
+/* ============================================================
+   USER INTERFACE
+============================================================ */
+const rig = createRig(), S = rig.S;
+const view = { labels:true, packets:true, tag:false, name:'all', part:null };
+const ui = { mode:'auto', step:'f', demoSpan:20, guide:{ i:0 }, ask:[0,0], res:[null,null], disp:0, dragging:false };
+const $ = id => document.getElementById(id);
+const setText = (id,t) => { const e=$(id); if (e.textContent!==t) e.textContent=t; };
+const setHtml = (id,h) => { const e=$(id); if (e._h!==h){ e._h=h; e.innerHTML=h; } };
+const L = (k,a) => { let s=LNG[k]===undefined?k:LNG[k]; if (a) for (const n in a) s=s.replaceAll('{'+n+'}',a[n]); return s; };
+const NB='\u202f', sgn=v=>v<0?'−':'+';
+const group3 = s => s.replace(/\B(?=(\d{3})+(?!\d))/g,NB);                          // 12 345
+const num = (v,d) => { const [a,b]=Math.abs(v).toFixed(d).split('.'); return group3(a)+(b?'.'+b:''); };
+const zero = (v,d) => Math.abs(v)<.5*10**-d ? 0 : v;
+function fmtX(x){ const s=Math.abs(x).toFixed(6); return { sg:+s===0?'':sgn(x), a:s.slice(0,-3), b:s.slice(-3) }; }
+function fmtV(v){ const a=Math.abs(v); if (a===0) return ['0.000','mm/s']; if (a<.1) return [sgn(v)+(a*1000).toFixed(a<.01?2:1),'µm/s']; return [sgn(v)+a.toFixed(3),'mm/s']; }
+const fmtHz = f => f>=1000 ? num(f,0) : f>=10 ? f.toFixed(1) : f.toFixed(2);
+const setSpeedTxt = v => { const [a,u]=fmtV(v); return a.slice(1)+' '+u; };
+
+/* ---- camera ---- */
+let grab=null; const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); let down=null, fly=null;
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z), aim=e=>{ const b=canvas.getBoundingClientRect(); mouse.set((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2); ray.setFromCamera(mouse,camera); };
+const pick=()=>{ const h=ray.intersectObjects(groups,true).filter(q=>!(q.object.material.transparent&&q.object.material.opacity<.2))[0]; let o=h&&h.object; while (o&&!o.userData.part) o=o.parent; return o||null; };
+// where on the stage axis does the pointer ray come closest
+function axisX(){ const o=ray.ray.origin, d=ray.ray.direction, y=.6, wy=o.y-y, wz=o.z, b=d.x, e=1-b*b, dw=d.x*o.x+d.y*wy+d.z*wz; return e<1e-4?null:(o.x-b*dw)/e; }
+canvas.addEventListener('pointerdown',e=>{ fly=null; down=[e.clientX,e.clientY]; aim(e); const g=pick(); if (g&&g.userData.drag&&e.button===0){ const x=axisX(); if (x!==null){ grab={ x0:x, s0:S.s, moved:false }; controls.enabled=false; try{ canvas.setPointerCapture(e.pointerId); }catch(_){} } } });
+canvas.addEventListener('pointermove',e=>{ aim(e); if (grab){ const x=axisX(); if (x===null) return; if (!grab.moved&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>4){ grab.moved=true; setMode('manual'); } if (grab.moved) rig.moveTo(grab.s0+(x-grab.x0)/MM,25); }
+  else if (!e.buttons){ const g=pick(); canvas.style.cursor=g?(g.userData.drag?'ew-resize':'pointer'):'grab'; } });
+const drop=e=>{ const was=grab; grab=null; controls.enabled=true; if (was&&was.moved){ rig.stop(); return; } if (e.type==='pointerup'&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5){ aim(e); const g=pick(); showPart(g?g.userData.part:null); } };
+canvas.addEventListener('pointerup',drop); canvas.addEventListener('pointercancel',drop); canvas.addEventListener('wheel',()=>{ fly=null; },{passive:true});
+const controls=new OrbitControls(camera,canvas); controls.enableDamping=true; controls.dampingFactor=.1; controls.minDistance=1.2; controls.maxDistance=17; controls.maxPolarAngle=Math.PI*.495;
+const VIEWS={
+  all:{ p:[1.1,5.6,8.9], t:[.32,.42,.02], w:9.5, lab:['ptLaser','ptBS','ptRef','ptMeas','ptObj','ptStage','ptDA','ptDB','ptBox'] },
+  top:{ p:[.27,11,.02], t:[.27,0,0], w:8.8, lab:['ptLaser','ptBS','ptPlate','ptRef','ptMeas','ptPBS','ptDA','ptDB','ptStage'] },
+  stage:{ p:[1.75,3.1,5.0], t:[2.3,.55,.0], w:4.6, lab:['ptMeas','ptObj','ptRuler','ptMotor','ptBox','ptStage'] },
+  opt:{ p:[1.9,3.3,3.9], t:[-.1,.6,.1], w:3.6, lab:['ptBS','ptPlate','ptRef','ptPBS','ptDA','ptDB','ptMeas','ptLaser'] },
+};
+function setView(n,now){ const v=VIEWS[n]; view.name=n; const t=V3(...v.t), p=V3(...v.p), fit=v.w/2/(Math.tan(camera.fov*Math.PI/360)*camera.aspect), D=p.distanceTo(t); p.sub(t).multiplyScalar(Math.max(1,fit/D)).add(t); fly={ t:now?1:0, p0:camera.position.clone(), t0:controls.target.clone(), p1:p, t1:t }; syncUi(); }
+const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+
+/* ---- part names ---- */
+const ANCH={ ptLaser:()=>V3(-2.6,.97,0), ptBS:()=>V3(0,.88,0), ptRef:()=>V3(0,.97,-1.2), ptPlate:()=>V3(0,.95,-.5), ptMeas:()=>V3(gMir.position.x-.47,.95,-.15), ptObj:()=>V3(gObj.position.x+.35,.64,-.1), ptStage:()=>V3(1.0,.17,.45), ptMotor:()=>V3(3.8,.53,.1), ptRuler:()=>V3(2.95,.17,.72), ptPBS:()=>V3(.05,.88,.8), ptDA:()=>V3(0,.94,1.55), ptDB:()=>V3(-.8,.94,.8), ptBox:()=>V3(3.9,1.58,-1.5), ptTable:()=>V3(-3.4,0,1.8) };
+const labBox=$('labels'), labSvg=$('labLines'), labs={}, NSV='http://www.w3.org/2000/svg', tmp=new THREE.Vector3();
+for (const k in ANCH){ const d=document.createElement('button'); d.type='button'; d.className='plab'; d.addEventListener('click',()=>showPart(k)); labBox.appendChild(d); const l=document.createElementNS(NSV,'path'), c=document.createElementNS(NSV,'circle'); c.setAttribute('r',3); labSvg.append(l,c); labs[k]={k,d,l,c}; }
+function drawLabels(){
+  const W=canvas.clientWidth, H=canvas.clientHeight;
+  $('tag').hidden=!view.tag; if (view.tag){ tmp.set(gMir.position.x-.2,1.28,0).project(camera); const e=$('tag'), w=e.offsetWidth; e.style.transform=`translate(${Math.max(6,Math.min(W-w-6,(tmp.x+1)/2*W-w/2)).toFixed(1)}px,${Math.max(6,(1-tmp.y)/2*H-34).toFixed(1)}px)`; }
+  labBox.style.display=labSvg.style.display=view.labels?'':'none'; if (!view.labels) return;
+  const use=VIEWS[view.name].lab, max=W<520?4:W<760?6:9, all=[];
+  for (const k in labs){ const q=labs[k]; q.on=false; if (use.indexOf(k)>=0&&use.indexOf(k)<max){ tmp.copy(ANCH[k]()).project(camera); if (tmp.z<1&&Math.abs(tmp.x)<1&&Math.abs(tmp.y)<1){ q.on=true; q.x=(tmp.x+1)/2*W; q.y=(1-tmp.y)/2*H; all.push(q); } } q.d.style.display=q.on?'':'none'; q.l.style.display=q.c.style.display=q.on?'':'none'; }
+  const cut=Math.ceil(all.length/2); all.sort((a,b)=>a.x-b.x); const cols=[[all.slice(0,cut),false],[all.slice(cut),true]], top=16, bot=H-16;
+  for (const [col,right] of cols){ col.sort((a,b)=>a.y-b.y); const gap=Math.min(38,(bot-top)/Math.max(1,col.length)); let y=top;
+    col.forEach((q,i)=>{ q.ly=Math.max(y,Math.min(q.y-13,bot-26-(col.length-1-i)*gap)); y=q.ly+gap; });
+    for (const q of col){ const s=L(q.k); if (q.d.textContent!==s) q.d.textContent=s; q.d.style.top=q.ly+'px'; q.d.style.left=right?'auto':'14px'; q.d.style.right=right?'14px':'auto'; const w=q.d.offsetWidth, x=right?W-14-w:14+w, yy=q.ly+13; q.l.setAttribute('d',`M${x} ${yy}L${x+(right?-12:12)} ${yy}L${q.x} ${q.y}`); q.c.setAttribute('cx',q.x); q.c.setAttribute('cy',q.y); } }
+}
+function showPart(k){ view.part=k; $('card').hidden=!k; if (k){ setText('cardT',L(k)); setText('cardD',L('d'+k.slice(2))); } }
+$('cardX').addEventListener('click',()=>showPart(null));
+
+/* ---- 2D drawing helpers ---- */
+const FF='"Inter Tight",Inter,system-ui,sans-serif';
+function cv(id){ const c=$(id), g=c.getContext('2d'), o={c,g,w:1,h:1}; const fit=()=>{ const d=Math.min(window.devicePixelRatio||1,2); o.w=c.clientWidth||1; o.h=c.clientHeight||1; c.width=o.w*d; c.height=o.h*d; g.setTransform(d,0,0,d,0,0); }; new ResizeObserver(fit).observe(c); fit(); return o; }
+const Csc=cv('scope'), Cwa=cv('wave'), Cx=cv('chX'), Cv=cv('chV');
+const COL={ a:'#ffffff', b:'#ff9db0', ref:'#b79cff', meas:'#ffb454', sum:'#ff5a3a', dim:'#a3c1d8', mute:'#86a3bd', grid:'#16263d' };
+const nice=v=>{ const m=10**Math.floor(Math.log10(v)); return [1,2,5,10].map(k=>k*m).find(k=>k>=v*.999); };
+const tUnit=s=>s>=1?+s.toPrecision(2)+' s':s>=1e-3?+(s*1e3).toPrecision(2)+' ms':+(s*1e6).toPrecision(2)+' µs';
+
+/* ---- detector signals: live roll when slow, triggered like an oscilloscope when fast ---- */
+const roll=[]; 
+function drawScope(){
+  const {g,w,h}=Csc, R=Math.min(h/2-10,48), cx=w-R-14, W=cx-R-22, X0=26, XW=W-X0-2, y=v=>h-24-v*(h-34), f=Math.abs(S.v)/FRINGE, sg=Math.sign(S.v)||1; g.clearRect(0,0,w,h);
+  g.strokeStyle=COL.grid; g.lineWidth=1; for (let i=0;i<=8;i++){ g.beginPath(); g.moveTo(X0+i*XW/8,8); g.lineTo(X0+i*XW/8,h-20); g.stroke(); } for (const v of [0,.5,1]){ g.beginPath(); g.moveTo(X0,y(v)); g.lineTo(X0+XW,y(v)); g.stroke(); }
+  const slow=f<4||S.blocked, div=slow?.5:nice(.55/f), X=t=>X0+t*XW/8;                 // t in divisions
+  for (const [k,c] of [[1,COL.b],[0,COL.a]]){ g.strokeStyle=c; g.lineWidth=2; g.lineJoin='round'; g.beginPath();
+    if (slow){ let on=false; for (const q of roll){ const t=8-(S.t-q[0])/div; if (t<0) continue; on?g.lineTo(X(t),y(q[1+k])):g.moveTo(X(t),y(q[1+k])); on=true; } }
+    else for (let i=0;i<=240;i++){ const p=2*Math.PI*f*div*8*i/240, v=k?.5+.5*sg*Math.sin(p):.5+.5*Math.cos(p); i?g.lineTo(X(8*i/240),y(v)):g.moveTo(X(0),y(v)); } g.stroke(); }
+  g.font=`700 13px ${FF}`; g.textBaseline='middle'; g.textAlign='left'; g.fillStyle=COL.a; g.fillText('A',9,y(.72)); g.fillStyle=COL.b; g.fillText('B',9,y(.28));
+  g.font=`500 11.5px ${FF}`; g.fillStyle=COL.dim; g.textAlign='right'; g.fillText(tUnit(div)+' '+L('perDiv'),X0+XW,h-9);
+  // A against B: one turn is one fringe
+  const cy=h/2; g.strokeStyle='#2a4468'; g.lineWidth=1.5; g.beginPath(); g.arc(cx,cy,R-8,0,7); g.stroke(); g.beginPath(); g.moveTo(cx-R,cy); g.lineTo(cx+R,cy); g.moveTo(cx,cy-R); g.lineTo(cx,cy+R); g.stroke();
+  const a=S.blocked?-.5:Math.cos(2*Math.PI*ui.disp), b=S.blocked?-.5:Math.sin(2*Math.PI*ui.disp), r=R-8;
+  if (S.v!==0&&!S.blocked){ const p=2*Math.PI*ui.disp; g.strokeStyle='#4ecb7d'; g.lineWidth=3; g.lineCap='round'; g.beginPath(); g.arc(cx,cy,r,-p,-p+sg*1.1,sg<0); g.stroke(); }
+  g.strokeStyle='#4ecb7d'; g.lineWidth=1.5; g.beginPath(); g.moveTo(cx,cy); g.lineTo(cx+a*r,cy-b*r); g.stroke(); g.fillStyle=S.blocked?'#f59e0b':'#4ecb7d'; g.beginPath(); g.arc(cx+a*r,cy-b*r,5.5,0,7); g.fill();
+  g.fillStyle=COL.a; g.font=`700 11.5px ${FF}`; g.textAlign='center'; g.fillText('A',cx+R+5,cy); g.fillStyle=COL.b; g.fillText('B',cx,cy-R-3<8?8:cy-R-3);
+}
+
+/* ---- the two light waves at the detector ---- */
+function drawWave(){
+  const {g,w,h}=Cwa, p=2*Math.PI*ui.disp, x0=14, bulb=34, x1=w-2*bulb-26, rows=[[34,17],[88,17],[150,27]], k=2*Math.PI*3.2/(x1-x0); g.clearRect(0,0,w,h);
+  const line=(y,A,c,f)=>{ g.strokeStyle='#1a2c46'; g.lineWidth=1; g.beginPath(); g.moveTo(x0,y); g.lineTo(x1,y); g.stroke(); g.strokeStyle=c; g.lineWidth=2.4; g.lineJoin='round'; g.beginPath(); for (let x=x0;x<=x1;x+=1.5){ const v=y-A*f((x-x0)*k); x===x0?g.moveTo(x,v):g.lineTo(x,v); } g.stroke(); };
+  const E1=t=>Math.cos(t), E2=t=>S.blocked?0:Math.cos(t-p);
+  line(rows[0][0]+4,rows[0][1],COL.ref,E1); line(rows[1][0]+4,rows[1][1],COL.meas,E2); line(rows[2][0]+8,rows[2][1]/2,COL.sum,t=>E1(t)+E2(t));
+  g.font=`500 12.5px ${FF}`; g.textAlign='left'; g.textBaseline='alphabetic'; for (const [s,y,c] of [[L('wRef'),14,COL.ref],[L('wMeas'),70,COL.meas],[L('wSum'),126,'#ff8a72']]){ const m=g.measureText(s).width; g.fillStyle='rgba(6,13,24,.8)'; g.fillRect(x0-2,y-11,m+5,15); g.fillStyle=c; g.fillText(s,x0,y); }
+  const I=S.blocked?.25:.5+.5*Math.cos(p), cx=w-bulb-13, cy=rows[2][0]+2; const gr=g.createRadialGradient(cx,cy,2,cx,cy,bulb); gr.addColorStop(0,`rgba(255,${120+110*I|0},${90+110*I|0},${.12+.88*I})`); gr.addColorStop(.55,`rgba(255,70,40,${.06+.8*I})`); gr.addColorStop(1,'rgba(255,40,10,0)'); g.fillStyle='#10192a'; g.beginPath(); g.arc(cx,cy,bulb-6,0,7); g.fill(); g.fillStyle=gr; g.beginPath(); g.arc(cx,cy,bulb,0,7); g.fill(); g.strokeStyle='#33496a'; g.lineWidth=1.5; g.beginPath(); g.arc(cx,cy,bulb-6,0,7); g.stroke();
+  g.textAlign='center'; g.font=`600 13px ${FF}`; g.fillStyle='#fff'; g.fillText(Math.round(I*100)+' %',cx,cy-bulb-6); g.font=`500 12.5px ${FF}`; g.fillStyle=COL.dim; if (I>.8) g.fillText(L('wBright'),cx,h-6); else if (I<.2) g.fillText(L('wDark'),cx,h-6); g.fillText(L('ptDA'),cx,18);
+  const f=Math.abs(S.v)/FRINGE, n=f/.8; g.textAlign='left'; g.fillStyle=COL.mute; g.font=`500 12px ${FF}`; if (f>0&&!S.blocked) g.fillText(n>1.3?L('slowT',{n:group3(String(n<10?+n.toFixed(1):Math.round(+n.toPrecision(2))))}):L('realT'),x0,h-6);
+}
+
+/* ---- location and speed over the last 20 seconds ---- */
+const track=[]; let trackT=0;
+function chart(o,i,col,minSpan,last){
+  const {g,w,h}=o, l=50, r=8, t=8, b=last?20:8; g.clearRect(0,0,w,h); let lo=0, hi=0; for (const q of track){ if (q[i]<lo) lo=q[i]; if (q[i]>hi) hi=q[i]; }
+  const st=nice(Math.max(minSpan,hi-lo)/3); lo=Math.floor(lo/st+1e-9)*st; hi=Math.ceil(hi/st-1e-9)*st; if (hi-lo<st*1.5){ hi+=st; lo-=st; } const Y=v=>t+(hi-v)/(hi-lo)*(h-t-b), X=s=>w-r-(S.t-s)/20*(w-l-r);
+  g.font=`500 11.5px ${FF}`; g.textAlign='right'; g.textBaseline='middle'; const d=Math.max(0,-Math.floor(Math.log10(st)+1e-9)); for (let v=lo;v<=hi+st*.01;v+=st){ const z=Math.abs(v)<st*.01; g.strokeStyle=z?'#35507a':COL.grid; g.lineWidth=1; g.beginPath(); g.moveTo(l,Y(v)); g.lineTo(w-r,Y(v)); g.stroke(); g.fillStyle=COL.mute; g.fillText(z?'0':(v<0?'−':'')+Math.abs(v).toFixed(d),l-6,Y(v)); }
+  if (last){ g.textBaseline='alphabetic'; for (const s of [20,15,10,5,0]){ g.textAlign=s===0?'right':s===20?'left':'center'; g.fillText(s===10?'10 '+L('secs'):String(s),s===0?w-r:l+(20-s)/20*(w-l-r),h-4); } }
+  g.save(); g.beginPath(); g.rect(l,0,w-l,h); g.clip(); g.strokeStyle=col; g.lineWidth=2; g.lineJoin='round'; g.beginPath(); track.forEach((q,n)=>n?g.lineTo(X(q[0]),Y(q[i])):g.moveTo(X(q[0]),Y(q[i]))); g.stroke(); const q=track[track.length-1]; if (q){ g.fillStyle=col; g.beginPath(); g.arc(X(q[0]),Y(q[i]),3.5,0,7); g.fill(); } g.restore();
+}
+
+/* ---- results ---- */
+const bad = () => S.lost||S.over;
+const wrongLoc = () => bad() && Math.abs(rig.x()-rig.truth())>.02;
+function msgKey(){ return S.homing?'stHome':S.blocked?'stBlock':S.over?'stOver':S.lost?'stLost':S.vel===0?'stStill':S.vel>0?'stAway':'stToward'; }
+function results(){
+  const x=rig.x(), v=S.vel, F=fmtX(x), n=zero(rig.n(),2), [va,vu]=fmtV(v), f=rig.freq(), H='<b>316.41 nm</b>';
+  setHtml('bigX',`${F.sg}${F.a}<em>${NB}${F.b}</em><small>mm</small>`); setText('eqN',num(n,0)+' '+L('fr')); setHtml('eqX',`${n<0?'−':''}<b>${num(n,2)}</b> ${L('fr')} × ${H}`);
+  const tr=rig.truth(), w=wrongLoc(); setText('chk',`${L('ruler')} ${zero(tr,1)<0?'−':''}${Math.abs(zero(tr,1)).toFixed(1)} mm${w?' · '+L('wrong'):' ✓'}`); $('chk').className='chk'+(w?' bad':''); $('rcX').className='rc'+(bad()?' bad':''); $('rcV').className='rc'+(S.blocked||S.over&&Math.abs(S.v)>31?' bad':'');
+  setHtml('bigV',`${va}<small>${vu}</small>`); setText('dirT',S.blocked?'':v===0?L('stand'):(v>0?'▶ ':'◀ ')+L(v>0?'away':'toward')); setHtml('eqV',`<b>${fmtHz(f)}</b> ${L('fr')}/s × ${H}`);
+  const pc=q=>Math.max(0,Math.min(100,50+q)), bar=(id,a,z)=>{ const e=$(id), u=e.querySelector('u'), i=e.querySelector('i'); u.style.left=Math.min(a,z)+'%'; u.style.width=Math.abs(a-z)+'%'; i.style.left=a+'%'; }; bar('trX',pc(x),50);
+  const a=Math.abs(v)*1.05, top=[.0002,.002,.02,.2,2,20,50].find(q=>q>=a)||50; if (top>(ui.vTop||0)||a<(ui.vTop||0)/25) ui.vTop=a>0?top:ui.vTop||20; const T=ui.vTop; bar('trV',pc(v/T*50),50); const lab=T<.1?T*1000+' µm/s':T+' mm/s'; setText('vL','−'+lab); setText('vR','+'+lab);
+  setText('sigT',S.blocked?'':v===0?L('flat'):L(v>0?'aLeads':'bLeads')); setText('tagX',`${F.sg}${F.a} mm`); setText('tagV',`${va} ${vu}`); $('tag').className=bad()?'bad':'';
+  const k=msgKey(); setText('msg',L(k)); $('msgBar').className='bar'+(['stBlock','stOver','stLost'].includes(k)?' warn':'');
+  const st=S.homing?['plHome','good']:bad()?['plLost','warn']:S.vel!==0?['plMove','good']:['plStill','idle']; $('stPill').className='pill '+st[1]; setText('stPillText',L(st[0]));
+  const D=q=>Math.abs(q)<.1?num(q*1e6,1)+' nm':num(q,6).replace(/(\d{3})$/,NB+'$1')+' mm'; const sx=zero(x,7)<0?'−':''; setText('cD',sx+D(x)); setText('c2D',sx+D(2*x)); setText('cN',(n<0?'−':'')+num(n,2)); setText('cF',fmtHz(f)+' /s');
+  setText('vPos',`${sgn(S.s)}${Math.abs(S.s).toFixed(1)} mm`); if (!ui.dragging) $('sPos').value=S.s;
+}
+function drawLcd(){
+  const g=lcd.getContext('2d'), w=1120, h=440, F=fmtX(rig.x()), [va,vu]=fmtV(S.vel), c=bad()?'#ffb23e':'#5dffa0'; g.fillStyle='#04100c'; g.fillRect(0,0,w,h); g.textBaseline='alphabetic';
+  g.font=`600 46px ${FF}`; g.textAlign='left'; g.fillStyle='#8fb8a4'; g.fillText(L('loc'),36,62); g.fillText(L('spd'),36,266); g.textAlign='right'; g.fillText('mm',1084,176); g.fillText(vu,1084,380);
+  g.font=`700 118px ${FF}`; g.fillStyle=c; g.fillText(`${F.sg}${F.a}${NB}${F.b}`,960,176); g.fillStyle=bad()&&S.over?'#ffb23e':'#7fd2ff'; g.fillText(va,900,380); g.strokeStyle='#123327'; g.lineWidth=3; g.beginPath(); g.moveTo(30,212); g.lineTo(1090,212); g.stroke(); lcdT.needsUpdate=true;
+  lamps[2].material.color.setHex(S.blocked||bad()?0xffa020:0x4ecb7d);
+}
+
+/* ---- controls ---- */
+function setMode(m){ if (ui.mode===m) return; ui.mode=m; if (m==='manual'&&S.auto.on) rig.stop(); syncUi(); }
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{ ui.step=b.dataset.step; syncUi(); }));
+document.querySelectorAll('[data-pat]').forEach(b=>b.addEventListener('click',()=>{ S.auto.pattern=b.dataset.pat; if (S.auto.on) rig.start(); syncUi(); }));
+document.querySelectorAll('[data-spd]').forEach(b=>b.addEventListener('click',()=>{ S.auto.speed=+b.dataset.spd; syncUi(); }));
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+const jog=d=>{ rig.jog(d*(ui.step==='f'?FRINGE:+ui.step)); syncUi(); };
+$('bMinus').addEventListener('click',()=>jog(-1)); $('bPlus').addEventListener('click',()=>jog(1));
+$('sPos').addEventListener('pointerdown',()=>{ ui.dragging=true; }); addEventListener('pointerup',()=>{ ui.dragging=false; }); $('sPos').addEventListener('input',e=>{ rig.moveTo(+e.target.value,25); syncUi(); });
+$('sSpd').addEventListener('input',e=>{ const v=fromLog(+e.target.value); S.auto.speed=+v.toPrecision(2); syncUi(); });
+$('sSpan').addEventListener('input',e=>{ S.auto.span=+e.target.value; if (S.auto.on) rig.start(); syncUi(); });
+$('bRun').addEventListener('click',()=>{ S.auto.on?rig.stop():rig.start(); syncUi(); }); $('bRev').addEventListener('click',()=>{ rig.reverse(); syncUi(); });
+$('bZero').addEventListener('click',()=>{ rig.zero(); track.length=0; syncUi(); }); $('bHome').addEventListener('click',()=>{ rig.home(); syncUi(); });
+$('bBlock').addEventListener('click',()=>{ rig.block(!S.blocked); syncUi(); });
+$('bFast').addEventListener('click',()=>{ ui.mode='auto'; S.auto.pattern='sweep'; S.auto.span=45; S.auto.speed=40; rig.start(); syncUi(); });
+const TOG={ tLab:'labels', tPack:'packets', tTag:'tag' }; for (const id in TOG) $(id).addEventListener('click',()=>{ view[TOG[id]]=!view[TOG[id]]; syncUi(); });
+function syncUi(){
+  const sel=(a,v)=>document.querySelectorAll('[data-'+a+']').forEach(b=>{ const q=b.dataset[a]===String(v); b.classList.toggle('sel',q); b.setAttribute(a==='mode'?'aria-selected':'aria-pressed',q); });
+  sel('mode',ui.mode); sel('step',ui.step); sel('pat',S.auto.pattern); sel('spd',S.auto.speed); sel('view',view.name); $('pMan').hidden=ui.mode!=='manual'; $('pAuto').hidden=ui.mode!=='auto';
+  setText('vSpd',setSpeedTxt(S.auto.speed)); $('sSpd').value=toLog(S.auto.speed); setText('vSpan','± '+S.auto.span+' mm'); $('sSpan').value=S.auto.span; setText('bRun',S.auto.on?'■ '+L('bStop'):'▶ '+L('bStart')); $('bRun').classList.toggle('primary',!S.auto.on);
+  setText('bBlock',L(S.blocked?'fOpen':'fBlock')); $('bBlock').classList.toggle('on',S.blocked); $('bBlock').setAttribute('aria-pressed',S.blocked);
+  for (const id in TOG){ $(id).classList.toggle('on',view[TOG[id]]); $(id).setAttribute('aria-checked',view[TOG[id]]); }
+}
+
+/* ---- guided practice: every step is checked on the live machine ---- */
+const GU=ui.guide, near=(v,a,b)=>v>=a&&v<=b;
+const STEPS=[ ()=>S.zeros>GU.z&&S.vel===0&&Math.abs(rig.n())<.5, ()=>rig.still()&&near(rig.n()-GU.n,.9,1.1), ()=>rig.still()&&near(rig.x()-GU.x,.99,1.01), ()=>S.auto.on&&near(Math.abs(S.vel),.97,1.03), ()=>S.vel<-1e-5&&!S.homing&&GU.v>0, ()=>S.lost&&!S.blocked&&wrongLoc(), ()=>!bad()&&S.homes>GU.h ];
+const mark=()=>Object.assign(GU,{ z:S.zeros, n:rig.n(), x:rig.x(), h:S.homes, v:S.vel });
+function guide(){
+  if (GU.i<7&&STEPS[GU.i]()){ GU.i++; mark(); $('againRow').hidden=GU.i<7; }
+  else if ((GU.i===1||GU.i===2)&&rig.still()) mark(); else if (GU.i===4&&S.vel>1e-5) GU.v=S.vel;
+  setHtml('guide',STEPS.map((_,i)=>`<li class="${i<GU.i?'done':i===GU.i?'cur':''}"><span class="gn">${i<GU.i?'✓':i+1}</span><span class="gt"><span>${L('g'+(i+1))}</span>${i<GU.i?`<span class="ex">${L('e'+(i+1))}</span>`:''}</span></li>`).join('')+(GU.i>6?`<li class="cur"><span class="gt"><span>${L('allDone')}</span></span></li>`:''));
+}
+$('bAgain').addEventListener('click',()=>{ GU.i=0; mark(); $('againRow').hidden=true; });
+
+/* ---- calculation questions ---- */
+function newAsk(){ ui.ask=[Math.round((2+Math.random()*60)*1000), Math.round((1+Math.random()*28)*1000)]; ui.res=[null,null]; $('q1').value=$('q2').value=''; showAsk(); }
+function showAsk(){ setText('q1T',L('q1',{n:group3(String(ui.ask[0]))})); setText('q2T',L('q2',{f:group3(String(ui.ask[1]))})); ui.res.forEach((r,i)=>{ const o=$('o'+(i+1)), t=ui.ask[i]*FRINGE; o.className=r==='ok'?'ok':''; o.textContent=r===null?'':r==='ok'?L('aOk',{n:group3(String(ui.ask[i])),x:t.toFixed(3)+(i?' mm/s':' mm')}):L(r); }); $('q1').setAttribute('aria-label',L('ans')); $('q2').setAttribute('aria-label',L('ans')); }
+document.querySelectorAll('[data-q]').forEach(f=>f.addEventListener('submit',e=>{ e.preventDefault(); const i=+f.dataset.q, s=f.querySelector('input').value.trim().replace(',','.'), v=parseFloat(s), t=ui.ask[i]*FRINGE; ui.res[i]=!s||isNaN(v)?'aNo':Math.abs(v/t-1)<.011?'ok':Math.abs(v/t-2)<.022?'aDbl':'aNo'; showAsk(); }));
+$('bNew').addEventListener('click',newAsk);
+
+/* ---- language ---- */
+function applyLang(code){
+  Object.assign(LNG,TRANS[code]||TRANS.en,{_code:code}); document.documentElement.lang=code;
+  document.querySelectorAll('[id^="i18n-"]').forEach(e=>{ const v=LNG[e.id.slice(5)]; if (v!==undefined) e.textContent=v; }); document.querySelectorAll('[data-t]').forEach(e=>{ e.textContent=L(e.dataset.t); });
+  setText('lflag',FLAGS[code]); setText('lcode',code.toUpperCase()); document.querySelectorAll('.lopt').forEach(o=>o.classList.toggle('lsel',o.dataset.lang===code)); if (view.part) showPart(view.part); showAsk(); syncUi(); results(); guide(); drawLcd();
+}
+{ const b=$('lbtn'), d=$('ldrop'), set=o=>{ d.classList.toggle('lopen',o); b.classList.toggle('lopen',o); b.setAttribute('aria-expanded',o); }; b.addEventListener('click',e=>{ e.stopPropagation(); set(!d.classList.contains('lopen')); }); document.addEventListener('click',()=>set(false)); document.querySelectorAll('.lopt').forEach(o=>o.addEventListener('click',()=>applyLang(o.dataset.lang))); }
+
+let lastAsp=0;
+function resize(){ const s=canvas.parentElement, w=Math.max(1,s.clientWidth), h=Math.max(1,s.clientHeight); renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); if (Math.abs(camera.aspect-lastAsp)>.12){ lastAsp=camera.aspect; setView(view.name,true); } }
+new ResizeObserver(resize).observe(canvas.parentElement);
+
+/* ============================================================
+   MAIN LOOP
+============================================================ */
+let last=performance.now(), slow=.016, frames=0, uiT=0;
+function tick(now){
+  requestAnimationFrame(tick); const raw=(now-last)/1000, dt=Math.max(.0005,Math.min(window.__maxDt||.1,raw)); last=now;
+  rig.step(dt);
+  // what the eye can follow: the shown phase runs after the true one with at most 0.8 fringes per second
+  { const c=S.s/FRINGE; let gap=c-ui.disp; if (Math.abs(gap)>2){ ui.disp+=Math.trunc(gap)-Math.sign(gap); gap=c-ui.disp; } ui.disp+=Math.max(-.8*dt,Math.min(.8*dt,gap*Math.min(1,dt*8))); }
+  const p=2*Math.PI*ui.disp, light=S.blocked?{a:.25,b:.25}:{ a:.5+.5*Math.cos(p), b:.5+.5*Math.sin(p) };
+  roll.push([S.t,S.A,S.B]); while (roll.length&&S.t-roll[0][0]>4.3) roll.shift();
+  if (S.t-trackT>.05){ trackT=S.t; track.push([S.t,rig.x(),S.vel]); while (track.length&&S.t-track[0][0]>20.2) track.shift(); }
+  poseScene(S,light,dt,now); if (fly){ fly.t=Math.min(1,fly.t+dt/1.1); const k=ease(fly.t); camera.position.lerpVectors(fly.p0,fly.p1,k); controls.target.lerpVectors(fly.t0,fly.t1,k); if (fly.t>=1) fly=null; } controls.update();
+  if (raw<.35) slow=slow*.9+raw*.1; else frames=0;                       // slower computers: lower the 3D resolution step by step
+  if (++frames>25&&slow>.045&&renderer.getPixelRatio()>.7){ renderer.setPixelRatio(renderer.getPixelRatio()*.8); resize(); frames=0; }
+  if (now-uiT>66){ uiT=now; results(); guide(); drawLcd(); drawScope(); drawWave(); chart(Cx,1,'#4ecb7d',.0003,false); chart(Cv,2,'#6cc8ff',.0003,true); }
+  renderer.render(scene,camera); drawLabels();
+}
+newAsk(); mark(); S.auto.speed=5; applyLang('en'); resize(); setView('all',true); rig.start(); syncUi();
+document.fonts&&document.fonts.ready.then(()=>{ drawLcd(); });
+window.__ifm={ rig, S, ui, view, setView, camera, controls, renderer, scene, GU };
+requestAnimationFrame(tick);
+
+</script>
+</body></html>
